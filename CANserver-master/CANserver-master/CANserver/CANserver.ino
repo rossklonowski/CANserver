@@ -228,11 +228,12 @@ void loop() {
                 }
                 break;
                 
-            case 0x1D8: // RearTorque
+            case 0x1D8: // DIS_torque / RearTorque
                 if (message.length == 8) {
                     int tempTorque;
-                    tempTorque = analyzeMessage.getSignal(message.data.uint64, 24, 13, 0.25, 0, true, littleEndian);  //signed13, mask off sign
-                    if ((tempTorque < 5000) && (tempTorque > -2000)) {  //reduce errors
+                    // DIS_torqueActual : 24|13@1- (2,0) "Nm"
+                    tempTorque = analyzeMessage.getSignal(message.data.uint64, 24, 13, 2.0, 0, true, littleEndian);
+                    if ((tempTorque < 7500) && (tempTorque > -7500)) {  // reduce errors / SNA
                         rearTorque = tempTorque;
                     }
                 }
@@ -277,7 +278,7 @@ void loop() {
                 // }
                 break;
 
-            case 0x352: // BMS_energyStatus
+            case 0x352: // BMS_energyStatus (multiplexed)
                 if (message.length == 8) {
                     int multiplexor = analyzeMessage.getSignal(message.data.uint64, 0, 2, 1, 0, false, littleEndian);
                     if (multiplexor == 0) {
@@ -285,11 +286,10 @@ void loop() {
                         nominalEnergyRemaining = analyzeMessage.getSignal(message.data.uint64, 32, 16, 0.02, 0, false, littleEndian);
                     } else if (multiplexor == 1) {
                         energyBuffer = analyzeMessage.getSignal(message.data.uint64, 16, 16, 0.01, 0, false, littleEndian);
-                    } else if (multiplexor == 2) {
-                        expectedEnergyRemaining = analyzeMessage.getSignal(message.data.uint64, 48, 16, 0.02, 0, false, littleEndian);
+                        // BMS_expectedEnergyRemaining m1 : 32|16@1+ (0.02,0)
+                        expectedEnergyRemaining = analyzeMessage.getSignal(message.data.uint64, 32, 16, 0.02, 0, false, littleEndian);
                     }
                 }
-                
                 break;
                     
             case 0x257: // Vehicle Speed
@@ -312,24 +312,36 @@ void loop() {
                 }
                 break;
 
-            case 0x383: // VCRIGHT_thsStatus
+            case 0x243: // VCRIGHT_hvacStatus
                 if (message.length == 8) {
-                    cabin_temp = analyzeMessage.getSignal(message.data.uint64, 30, 11, 0.1, -40, false, littleEndian);
+                    int multiplexor = analyzeMessage.getSignal(message.data.uint64, 0, 2, 1, 0, false, littleEndian);
+                    if (multiplexor == 0) {
+                        // VCRIGHT_hvacCabinTempEst m0 : 30|11@1+ (0.1,-40) "C"
+                        cabin_temp = analyzeMessage.getSignal(message.data.uint64, 30, 11, 0.1, -40, false, littleEndian);
+                    }
                 }
                 break;
 
-            case 0x376: // frontInverterTemps
+            case 0x383: // VCRIGHT_thsStatus
                 if (message.length == 8) {
-                    int multiplexor = analyzeMessage.getSignal(message.data.uint64, 0, 3, 1, 0, false, littleEndian);
-                    if (multiplexor == 0) {
-                        frontInverterTemp = analyzeMessage.getSignal(message.data.uint64, 16, 8, 1, -40, false, littleEndian);
-                    }
+                    // VCRIGHT_thsHumidity : 17|8@1+ (1,0) "%"
+                    cabin_humidity = analyzeMessage.getSignal(message.data.uint64, 17, 8, 1, 0, false, littleEndian);
                 }
+                break;
 
-            case 0x315: // reartInverterTemps
+            case 0x376: // DI_frontTemperature / FrontInverterTemps
                 if (message.length == 8) {
-                    int multiplexor = analyzeMessage.getSignal(message.data.uint64, 0, 3, 1, 0, false, littleEndian);
-                    if (multiplexor == 1) {
+                    // DI_frontInverterT / TempInverter376 : 8|8@1+ (1,-40) "C"
+                    frontInverterTemp = analyzeMessage.getSignal(message.data.uint64, 8, 8, 1, -40, false, littleEndian);
+                }
+                break;
+
+            case 0x315: // DI_temperature / RearInverterTemps
+                if (message.length == 8) {
+                    // Multiplexed on newer DBC: index 0 carries inverter temp at bit 8.
+                    // Non-muxed Model3CAN.dbc also places RearTempInverter315 at bit 8.
+                    int multiplexor = analyzeMessage.getSignal(message.data.uint64, 0, 1, 1, 0, false, littleEndian);
+                    if (multiplexor == 0) {
                         rearInverterTemp = analyzeMessage.getSignal(message.data.uint64, 8, 8, 1, -40, false, littleEndian);
                     }
                 }
@@ -379,16 +391,7 @@ void loop() {
                 }
                 break;
 
-            case 0x2B3: // VCRIGHT_logging1Hz
-                if (message.length == 8) {
-                    int multiplexor = analyzeMessage.getSignal(message.data.uint64, 0, 4, 1, 0, false, littleEndian);
-                    if (multiplexor == 11) {
-                        cabin_humidity = analyzeMessage.getSignal(message.data.uint64, 24, 8, 1, 0, false, littleEndian);
-                    }
-                }
-                break;
-
-            case 0x241: // VCRIGHT_logging1Hz
+            case 0x241: // VCFRONT_coolant
                 if (message.length == 7) {
                     coolantFlowBatActual = analyzeMessage.getSignal(message.data.uint64, 0, 9, 0.1, 0, false, littleEndian);
                     coolantFlowPTActual = analyzeMessage.getSignal(message.data.uint64, 22, 9, 0.1, 0, false, littleEndian);
@@ -451,21 +454,18 @@ void loop() {
 
                 case 0x376: // frontInverterTemps
                     sendToDisplay(receiverMacAddress, 0x376, frontInverterTemp);
-                    
                     break;
 
+                case 0x243: // cabin temp (keep legacy display id 0x383)
                     sendToDisplay(receiverMacAddress, 0x383, cabin_temp);
-                    
                     break;
-        
+
                 case 0x315: // rearInverterTemps
                     sendToDisplay(receiverMacAddress, 0x315, rearInverterTemp);
-
                     break;
 
-                case 0x2B3: // VCRIGHT_thsStatus
+                case 0x383: // cabin humidity (keep legacy display id 0x2B3)
                     sendToDisplay(receiverMacAddress, 0x2B3, cabin_humidity);
-                    
                     break;
 
                 case 0x3B6: // odometer
