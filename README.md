@@ -8,6 +8,16 @@ Additionally, for the other abundant messages on the Can Bus the Server serves a
 
 #### Check out the official Can Server [GitHub](https://github.com/joshwardell) from Josh Wardell where you can find the  .dbc files and where to buy the Can Server and MicroDisplays offered.
 
+## TLP signal tables
+
+Dashboard decode tables are generated from the tesLAX 3/Y preset `3  Y EVs 2017+.tlp`:
+
+```bash
+python3 tools/gen_tlp_signals.py
+```
+
+See [`tools/README.md`](tools/README.md). Re-run this after the `.tlp` changes.
+
 ## Parts used
 [Can Server by Josh Wardell](http://www.jwardell.com/canserver/)
 
