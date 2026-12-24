@@ -40,6 +40,9 @@ static bool sendAll = false;
 static IPAddress clientIP;
 static uint16_t clientPort = 0;
 static uint32_t lastHeartbeat = 0;
+// Captured from the packet being handled. beginPacket() can overwrite WiFiUDP's remote.
+static IPAddress packetIP;
+static uint16_t packetPort = 0;
 
 static PandaFilter filters[MAX_FILTERS];
 static uint8_t filterCount = 0;
@@ -87,17 +90,6 @@ static void sendAck() {
     sendInternal(0x06, NULL, 0);
 }
 
-static void sendRefused() {
-    // Sent straight away without disturbing the current client.
-    PandaRecord r;
-    r.f1 = 0x07 << 21;
-    r.f2 = INTERNAL_BUS << 4;
-    memset(r.data, 0, sizeof(r.data));
-    udp.beginPacket(udp.remoteIP(), udp.remotePort());
-    udp.write((const uint8_t *)&r, sizeof(r));
-    udp.endPacket();
-}
-
 static void sendDeviceInfo() {
     uint8_t d[8] = {0};
     uint32_t speed = PANDA_CAN_BITRATE / 5000; // 5 kbit/s units, as the original firmware reported
@@ -109,21 +101,30 @@ static void sendDeviceInfo() {
 }
 
 static bool sameClient() {
-    return clientActive && udp.remoteIP() == clientIP && udp.remotePort() == clientPort;
+    return clientActive && packetIP == clientIP && packetPort == clientPort;
+}
+
+static void refreshHeartbeat() {
+    lastHeartbeat = millis();
 }
 
 static void startClient(bool v2) {
+    bool takeover = clientActive && !sameClient();
     clientActive = true;
     clientV2 = v2;
     sendAll = !v2;
-    clientIP = udp.remoteIP();
-    clientPort = udp.remotePort();
-    lastHeartbeat = millis();
+    clientIP = packetIP;
+    clientPort = packetPort;
+    refreshHeartbeat();
     filterCount = 0;
     outCount = 0;
     Serial.print("panda: client ");
     Serial.print(clientIP);
-    Serial.println(v2 ? " connected (v2)" : " connected (v1)");
+    if (takeover) {
+        Serial.println(v2 ? " took over (v2)" : " took over (v1)");
+    } else {
+        Serial.println(v2 ? " connected (v2)" : " connected (v1)");
+    }
     if (v2) {
         sendAck();
     }
@@ -176,16 +177,19 @@ static void handlePacket(const uint8_t *p, int len) {
         return;
     }
 
+    packetIP = udp.remoteIP();
+    packetPort = udp.remotePort();
+
     bool helloV1 = len >= 5 && !memcmp(p, "hello", 5);
     bool helloV2 = len >= 5 && !memcmp(p, "ehllo", 5);
     if (helloV1 || helloV2) {
-        if (!clientActive) {
-            startClient(helloV2);
-        } else if (sameClient()) {
-            lastHeartbeat = millis();
+        // Original AsyncUDP firmware bound the stream to whoever last sent a packet.
+        // A hello from any sender takes over; a repeat from the current client is a heartbeat.
+        if (sameClient()) {
+            refreshHeartbeat();
             // A v1 heartbeat from a v2 client still counts; the session keeps its mode.
         } else {
-            sendRefused();
+            startClient(helloV2);
         }
         return;
     }
@@ -193,7 +197,8 @@ static void handlePacket(const uint8_t *p, int len) {
     if (!sameClient()) {
         return;
     }
-    lastHeartbeat = millis();
+    // Filter, bye, and any other packet from the active client keeps the session alive.
+    refreshHeartbeat();
 
     if (len >= 3 && !memcmp(p, "bye", 3)) {
         flushFrames();
@@ -231,24 +236,22 @@ void pandaStreamBegin() {
     rateMarkMillis = millis();
 }
 
-void pandaStreamLoop() {
-    if (!udpReady) {
-        return;
-    }
-    int len;
-    while ((len = udp.parsePacket()) > 0) {
+static void drainUdp() {
+    while (udp.parsePacket() > 0) {
         uint8_t buf[256];
         int n = udp.read(buf, sizeof(buf));
         handlePacket(buf, n);
     }
+}
+
+void pandaStreamLoop() {
+    if (!udpReady) {
+        return;
+    }
+    // The CAN-drain yield path also calls this, so empty the UDP mailbox every time.
+    drainUdp();
 
     uint32_t now = millis();
-    if (clientActive && now - lastHeartbeat > CLIENT_TIMEOUT_MS) {
-        clientActive = false;
-        outCount = 0;
-        Serial.println("panda: client timed out");
-    }
-
     if (now - rateMarkMillis >= 1000) {
         framesPerSecond = (uint16_t)min((uint32_t)0xFFFF, framesSent - framesAtRateMark);
         framesAtRateMark = framesSent;
@@ -259,6 +262,15 @@ void pandaStreamLoop() {
     }
 
     flushFrames();
+    // Sends can take long enough for another heartbeat to land.
+    drainUdp();
+
+    now = millis();
+    if (clientActive && now - lastHeartbeat > CLIENT_TIMEOUT_MS) {
+        clientActive = false;
+        outCount = 0;
+        Serial.println("panda: client timed out");
+    }
 }
 
 void pandaStreamFrame(const CAN_FRAME &frame, uint8_t busId) {
