@@ -23,6 +23,10 @@
 #define WEB_AP_IP_D 1
 #endif
 
+#ifndef WEB_WS_PORT
+#define WEB_WS_PORT 81
+#endif
+
 bool webUiBegin();
 void webUiLoop();
 
