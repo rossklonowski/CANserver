@@ -924,7 +924,7 @@
         <div class="calc-fields" id="tileCalcFields" hidden>
           <div class="field">
             <label for="tileCalcEq">Equation</label>
-            <textarea id="tileCalcEq" rows="4" autocomplete="off" spellcheck="false" placeholder="BattVoltage132 * SmoothBattCurrent132 / 1000"></textarea>
+            <textarea id="tileCalcEq" rows="4" autocomplete="off" spellcheck="false" placeholder="BMS_packVoltage * BMS_packCurrentFiltered / 1000"></textarea>
             <div class="signal-pick" id="tileCalcSuggest" hidden></div>
           </div>
           <button type="button" class="ghost" id="tileCalcInsert">Insert signal</button>
@@ -1042,8 +1042,36 @@
     </div>
   </div>
 
+<script src="tlpSignals.generated.js"></script>
 <script>
 const n=(v,d=1)=>(v==null||Number.isNaN(+v))?'—':(+v).toFixed(d);
+var TLP_SIGNAL_FALLBACK=[{"name":"BMS_packVoltage","refreshKey":"battVolts","metric":"battVolts","canIdHex":"0x132","unit":"V","startBit":0,"bitLength":16,"factor":0.01,"offset":0.0,"signed":false},{"name":"BMS_packCurrentFiltered","refreshKey":"battAmps","metric":"battAmps","canIdHex":"0x132","unit":"A","startBit":16,"bitLength":16,"factor":-0.1,"offset":0.0,"signed":true},{"name":"DIR_torqueActual","refreshKey":"rearTorque","metric":"rearTorque","canIdHex":"0x1D8","unit":"NM","startBit":21,"bitLength":13,"factor":0.222,"offset":0.0,"signed":true},{"name":"PCS_chgInputVoltage","refreshKey":"chargeLineVoltage","metric":"chargeLineVoltage","canIdHex":"0x264","unit":"V","startBit":0,"bitLength":14,"factor":0.033,"offset":0.0,"signed":false},{"name":"PCS_chgLineCurrent","refreshKey":"chargeLineCurrent","metric":"chargeLineCurrent","canIdHex":"0x264","unit":"A","startBit":14,"bitLength":9,"factor":0.1,"offset":0.0,"signed":false},{"name":"PCS_chgInputPower","refreshKey":"chargeLinePower","metric":"chargeLinePower","canIdHex":"0x264","unit":"kW","startBit":24,"bitLength":8,"factor":0.1,"offset":0.0,"signed":false},{"name":"BMS_socUI","refreshKey":"socAVE","metric":"socAVE","canIdHex":"0x292","unit":"%","startBit":10,"bitLength":10,"factor":0.1,"offset":0.0,"signed":false},{"name":"BMS_socBattTempPct","refreshKey":"battTempPct","metric":"battTempPct","canIdHex":"0x292","unit":"%","startBit":50,"bitLength":8,"factor":0.4,"offset":0.0,"signed":false},{"name":"BMS_minPackTemperature","refreshKey":"minBattTemp","metric":"minBattTemp","canIdHex":"0x312","unit":"C","startBit":44,"bitLength":9,"factor":0.25,"offset":-25.0,"signed":false},{"name":"BMS_maxPackTemperature","refreshKey":"maxBattTemp","metric":"maxBattTemp","canIdHex":"0x312","unit":"C","startBit":53,"bitLength":9,"factor":0.25,"offset":-25.0,"signed":false},{"name":"BMS_inletActiveCoolTargetT","refreshKey":"batteryCoolTarget","metric":"batteryCoolTarget","canIdHex":"0x312","unit":"C","startBit":17,"bitLength":9,"factor":0.25,"offset":-25.0,"signed":false},{"name":"BMS_inletActiveHeatTargetT","refreshKey":"batteryHeatTarget","metric":"batteryHeatTarget","canIdHex":"0x312","unit":"C","startBit":35,"bitLength":9,"factor":0.25,"offset":-25.0,"signed":false},{"name":"BMS_maxRegenPower","refreshKey":"maxRegen","metric":"maxRegen","canIdHex":"0x252","unit":"kW","startBit":0,"bitLength":16,"factor":0.01,"offset":0.0,"signed":false},{"name":"BMS_maxDischargePower","refreshKey":"maxDischarge","metric":"maxDischarge","canIdHex":"0x252","unit":"kW","startBit":16,"bitLength":16,"factor":0.013,"offset":0.0,"signed":false},{"name":"VCFRONT_tempCoolantBatInlet","refreshKey":"tempCoolandBatInlet","metric":"tempCoolandBatInlet","canIdHex":"0x321","unit":"C","startBit":0,"bitLength":10,"factor":0.125,"offset":-40.0,"signed":false},{"name":"VCFRONT_tempCoolantPTInlet","refreshKey":"tempCoolandBatPTlet","metric":"tempCoolandBatPTlet","canIdHex":"0x321","unit":"C","startBit":10,"bitLength":11,"factor":0.125,"offset":-40.0,"signed":false},{"name":"BMS_nominalFullPackEnergy","refreshKey":"nominalFullPackEnergy","metric":"nominalFullPackEnergy","canIdHex":"0x352","unit":"kWh","startBit":16,"bitLength":16,"factor":0.02,"offset":0.0,"signed":false,"mux":{"name":"BMS_energyStatusMultiplexer","min":0,"max":0}},{"name":"BMS_nominalEnergyRemaining","refreshKey":"nominalEnergyRemaining","metric":"nominalEnergyRemaining","canIdHex":"0x352","unit":"kWh","startBit":32,"bitLength":16,"factor":0.02,"offset":0.0,"signed":false,"mux":{"name":"BMS_energyStatusMultiplexer","min":0,"max":0}},{"name":"BMS_energyBuffer","refreshKey":"energyBuffer","metric":"energyBuffer","canIdHex":"0x352","unit":"kWh","startBit":16,"bitLength":16,"factor":0.01,"offset":0.0,"signed":false,"mux":{"name":"BMS_energyStatusMultiplexer","min":1,"max":1}},{"name":"BMS_expectedEnergyRemaining","refreshKey":"expectedEnergyRemaining","metric":"expectedEnergyRemaining","canIdHex":"0x352","unit":"kWh","startBit":32,"bitLength":16,"factor":0.02,"offset":0.0,"signed":false,"mux":{"name":"BMS_energyStatusMultiplexer","min":1,"max":1}},{"name":"DI_vehicleSpeed","refreshKey":"UIspeed","metric":"UIspeed","canIdHex":"0x257","unit":"kph","startBit":12,"bitLength":12,"factor":0.08,"offset":-40.0,"signed":false},{"name":"DIF_elecPower","refreshKey":"frontPower","metric":"frontPower","canIdHex":"0x2E5","unit":"kW","startBit":0,"bitLength":11,"factor":0.5,"offset":0.0,"signed":true},{"name":"DIF_drivePowerMax","refreshKey":"frontPowerLimit","metric":"frontPowerLimit","canIdHex":"0x2E5","unit":"kW","startBit":48,"bitLength":9,"factor":1.0,"offset":0.0,"signed":false},{"name":"DIR_elecPower","refreshKey":"rearPower","metric":"rearPower","canIdHex":"0x266","unit":"kW","startBit":0,"bitLength":11,"factor":0.5,"offset":0.0,"signed":true},{"name":"DIR_drivePowerMax","refreshKey":"rearPowerLimit","metric":"rearPowerLimit","canIdHex":"0x266","unit":"kW","startBit":48,"bitLength":9,"factor":1.0,"offset":0.0,"signed":false},{"name":"VCRIGHT_hvacCabinTempEst","refreshKey":"cabin_temp","metric":"cabin_temp","canIdHex":"0x243","unit":"degC","startBit":30,"bitLength":11,"factor":0.1,"offset":-40.0,"signed":false,"mux":{"name":"VCRIGHT_hvacStatusIndex","min":0,"max":0}},{"name":"VCRIGHT_thsHumidity","refreshKey":"cabin_humidity","metric":"cabin_humidity","canIdHex":"0x383","unit":"%","startBit":17,"bitLength":8,"factor":1.0,"offset":0.0,"signed":false},{"name":"DIF_inverterT","refreshKey":"frontInverterTemp","metric":"frontInverterTemp","canIdHex":"0x376","unit":"DegC","startBit":16,"bitLength":8,"factor":1.0,"offset":-40.0,"signed":false,"mux":{"name":"DIF_tempIndex","min":0,"max":0}},{"name":"DIR_inverterT","refreshKey":"rearInverterTemp","metric":"rearInverterTemp","canIdHex":"0x315","unit":"DegC","startBit":16,"bitLength":8,"factor":1.0,"offset":-40.0,"signed":false,"mux":{"name":"DIR_tempIndex","min":0,"max":0}},{"name":"DI_odometer","refreshKey":"odometer","metric":"odometer","canIdHex":"0x3B6","unit":"KM","startBit":0,"bitLength":32,"factor":0.001,"offset":0.0,"signed":false},{"name":"VCFRONT_coolantFlowBatActual","refreshKey":"coolantFlowBatActual","metric":"coolantFlowBatActual","canIdHex":"0x241","unit":"LPM","startBit":0,"bitLength":9,"factor":0.1,"offset":0.0,"signed":false},{"name":"VCFRONT_coolantFlowPTActual","refreshKey":"coolantFlowPTActual","metric":"coolantFlowPTActual","canIdHex":"0x241","unit":"LPM","startBit":22,"bitLength":9,"factor":0.1,"offset":0.0,"signed":false},{"name":"UI_displayOn","refreshKey":"displayOn","metric":"displayOn","canIdHex":"0x353","unit":"","startBit":5,"bitLength":1,"factor":1.0,"offset":0.0,"signed":false}];
+function tlpCatalog(){
+  if(window.TLP_SIGNALS && window.TLP_SIGNALS.length) return window.TLP_SIGNALS;
+  return TLP_SIGNAL_FALLBACK;
+}
+function tlpSignalByRefreshKey(key){
+  var list=tlpCatalog();
+  for(var i=0;i<list.length;i++) if(list[i].refreshKey===key || list[i].metric===key || list[i].name===key) return list[i];
+  return null;
+}
+function tlpNameForRefreshKey(key, fallback){
+  var sig=tlpSignalByRefreshKey(key);
+  return sig && sig.name ? sig.name : (fallback||key);
+}
+function alignTlpPayload(d){
+  if(!d || typeof d!=='object') return d;
+  tlpCatalog().forEach(function(sig){
+    var key=sig.refreshKey || sig.metric;
+    if(!key || !sig.name) return;
+    if(d[sig.name]==null && d[key]!=null) d[sig.name]=d[key];
+    if(d[key]==null && d[sig.name]!=null) d[key]=d[sig.name];
+  });
+  if(d.battPower==null && d.BMS_packVoltage!=null && d.BMS_packCurrentFiltered!=null){
+    d.battPower=(+d.BMS_packVoltage)*(+d.BMS_packCurrentFiltered);
+  }
+  return d;
+}
 const i=(v)=>(v==null||Number.isNaN(+v))?'—':String(Math.round(+v));
 var shownNums={};
 var numTweens={};
@@ -1473,6 +1501,8 @@ function toggleTest(){
     clearLiveValues();
   }
   setTestUi();
+  if(testOn) startTestTicker();
+  else stopTestTicker();
   tick();
 }
 function testSample(){
@@ -1778,36 +1808,115 @@ function paintPower(id, kw){
 var tickGen=0;
 var tickBusy=false;
 var refreshFails=0;
-async function tick(){
-  if(tickBusy) return;
-  tickBusy=true;
-  try{
-  var gen=tickGen;
-  var testing=testOn;
-  var d;
-  if(testing){
-    d=testSample();
-  }else{
-    var ctrl=new AbortController();
-    var timer=setTimeout(function(){ ctrl.abort(); }, 2000);
-    try{
-      var res=await fetch('/refresh',{signal:ctrl.signal, cache:'no-store'});
-      if(!res.ok) throw new Error('refresh');
-      d=await res.json();
-      refreshFails=0;
-    }catch(e){
-      if(gen!==tickGen || testOn) return;
-      refreshFails++;
-      if(refreshFails>=4){
-        clearLiveValues();
-        setConnectionStatus(false, 'offline');
-      }
-      return;
-    }finally{
-      clearTimeout(timer);
-    }
+var metricsWs=null;
+var metricsWsOpen=false;
+var metricsWsGen=0;
+var metricsWsBackoff=500;
+var metricsWsReconnect=0;
+var metricsWsWatch=0;
+var lastWsAt=0;
+var lastWsPayload=null;
+var fallbackTimer=0;
+var fallbackKick=0;
+var testTicker=0;
+function metricsWsUrl(){
+  var host=location.hostname || '127.0.0.1';
+  var proto=location.protocol==='https:'?'wss:':'ws:';
+  return proto+'//'+host+':81/';
+}
+function stopFallbackPoll(){
+  if(fallbackTimer){ clearInterval(fallbackTimer); fallbackTimer=0; }
+  if(fallbackKick){ clearTimeout(fallbackKick); fallbackKick=0; }
+}
+function startFallbackPoll(){
+  if(fallbackTimer || testOn || metricsWsOpen) return;
+  fallbackTimer=setInterval(function(){
+    if(testOn || metricsWsOpen){ stopFallbackPoll(); return; }
+    tick();
+  }, 250);
+  tick();
+}
+function startTestTicker(){
+  stopTestTicker();
+  testTicker=setInterval(function(){ if(testOn) tick(); }, 250);
+}
+function stopTestTicker(){
+  if(testTicker){ clearInterval(testTicker); testTicker=0; }
+}
+function scheduleMetricsReconnect(){
+  if(metricsWsReconnect) return;
+  var wait=metricsWsBackoff;
+  metricsWsBackoff=Math.min(metricsWsBackoff*2, 8000);
+  metricsWsReconnect=setTimeout(function(){
+    metricsWsReconnect=0;
+    connectMetricsWs();
+  }, wait);
+}
+function connectMetricsWs(){
+  if(metricsWsReconnect){ clearTimeout(metricsWsReconnect); metricsWsReconnect=0; }
+  if(metricsWs){
+    try{ metricsWs.onopen=metricsWs.onclose=metricsWs.onerror=metricsWs.onmessage=null; metricsWs.close(); }catch(e){}
+    metricsWs=null;
   }
-  if(gen!==tickGen || testing!==testOn) return;
+  metricsWsOpen=false;
+  var gen=++metricsWsGen;
+  var socket;
+  try{ socket=new WebSocket(metricsWsUrl()); }
+  catch(e){
+    startFallbackPoll();
+    scheduleMetricsReconnect();
+    return;
+  }
+  metricsWs=socket;
+  socket.onopen=function(){
+    if(gen!==metricsWsGen) return;
+    metricsWsOpen=true;
+    metricsWsBackoff=500;
+    lastWsAt=Date.now();
+    stopFallbackPoll();
+  };
+  socket.onmessage=function(ev){
+    if(gen!==metricsWsGen) return;
+    var d;
+    try{ d=JSON.parse(ev.data); }catch(e){ return; }
+    if(!d || typeof d!=='object') return;
+    lastWsAt=Date.now();
+    lastWsPayload=d;
+    refreshFails=0;
+    metricsWsOpen=true;
+    stopFallbackPoll();
+    if(!testOn) applyDashboard(d);
+  };
+  socket.onerror=function(){
+    if(gen!==metricsWsGen) return;
+    try{ socket.close(); }catch(e){}
+  };
+  socket.onclose=function(){
+    if(gen!==metricsWsGen) return;
+    metricsWsOpen=false;
+    metricsWs=null;
+    if(!testOn) startFallbackPoll();
+    scheduleMetricsReconnect();
+  };
+}
+function startMetricsStream(){
+  connectMetricsWs();
+  if(metricsWsWatch) clearInterval(metricsWsWatch);
+  metricsWsWatch=setInterval(function(){
+    if(testOn) return;
+    if(metricsWsOpen && lastWsAt && Date.now()-lastWsAt>1500){
+      metricsWsOpen=false;
+      try{ if(metricsWs) metricsWs.close(); }catch(e){}
+      startFallbackPoll();
+    }
+  }, 500);
+  fallbackKick=setTimeout(function(){
+    fallbackKick=0;
+    if(!metricsWsOpen && !testOn) startFallbackPoll();
+  }, 700);
+}
+function applyDashboard(d){
+  d=alignTlpPayload(d);
   var live=!!d.canAlive;
   var soc=clamp(+d.socAVE||0,0,100);
   var packKw=(+d.battPower||0)/1000;
@@ -1890,6 +1999,41 @@ async function tick(){
   applyTileSecondary(d, live);
   paintFills(d, live);
   set('masterUpTimeSys', i(d.masterUpTime));
+}
+async function tick(){
+  if(testOn){
+    applyDashboard(testSample());
+    return;
+  }
+  if(metricsWsOpen && lastWsPayload && Date.now()-lastWsAt<1500){
+    applyDashboard(lastWsPayload);
+    return;
+  }
+  if(tickBusy) return;
+  tickBusy=true;
+  try{
+    var gen=tickGen;
+    var ctrl=new AbortController();
+    var timer=setTimeout(function(){ ctrl.abort(); }, 2000);
+    var d;
+    try{
+      var res=await fetch('/refresh',{signal:ctrl.signal, cache:'no-store'});
+      if(!res.ok) throw new Error('refresh');
+      d=await res.json();
+      refreshFails=0;
+    }catch(e){
+      if(gen!==tickGen || testOn) return;
+      refreshFails++;
+      if(refreshFails>=4){
+        clearLiveValues();
+        setConnectionStatus(false, 'offline');
+      }
+      return;
+    }finally{
+      clearTimeout(timer);
+    }
+    if(gen!==tickGen || testOn || metricsWsOpen) return;
+    applyDashboard(d);
   }finally{
     tickBusy=false;
   }
@@ -2250,36 +2394,36 @@ var METRICS={
 };
 var RANGE_SIGNALS=[
   {id:'speed', dbc:'DI_vehicleSpeed'},
-  {id:'soc', dbc:'SOCave292'},
+  {id:'soc', dbc:'BMS_socUI'},
   {id:'remain', dbc:'BMS_nominalEnergyRemaining'},
   {id:'full', dbc:'BMS_nominalFullPackEnergy'},
   {id:'expected', dbc:'BMS_expectedEnergyRemaining'},
   {id:'buffer', dbc:'BMS_energyBuffer'},
-  {id:'volts', dbc:'BattVoltage132'},
-  {id:'amps', dbc:'SmoothBattCurrent132'},
-  {id:'packKw', dbc:'Pack power'},
+  {id:'volts', dbc:'BMS_packVoltage'},
+  {id:'amps', dbc:'BMS_packCurrentFiltered'},
+  {id:'packKw', dbc:'BMS_packVoltage * BMS_packCurrentFiltered'},
   {id:'maxRegen', dbc:'BMS_maxRegenPower'},
   {id:'maxDischarge', dbc:'BMS_maxDischargePower'},
-  {id:'frontKw', dbc:'FrontPower2E5'},
-  {id:'rearKw', dbc:'RearPower266'},
-  {id:'frontLimit', dbc:'FrontPowerLimit2E5'},
-  {id:'rearLimit', dbc:'RearPowerLimit266'},
-  {id:'torque', dbc:'DIS_torqueActual'},
-  {id:'frontTemp', dbc:'TempInverter376'},
-  {id:'rearTemp', dbc:'RearTempInverter315'},
-  {id:'minBatt', dbc:'BMSminPackTemperature'},
-  {id:'maxBatt', dbc:'BMSmaxPackTemperature'},
+  {id:'frontKw', dbc:'DIF_elecPower'},
+  {id:'rearKw', dbc:'DIR_elecPower'},
+  {id:'frontLimit', dbc:'DIF_drivePowerMax'},
+  {id:'rearLimit', dbc:'DIR_drivePowerMax'},
+  {id:'torque', dbc:'DIR_torqueActual'},
+  {id:'frontTemp', dbc:'DIF_inverterT'},
+  {id:'rearTemp', dbc:'DIR_inverterT'},
+  {id:'minBatt', dbc:'BMS_minPackTemperature'},
+  {id:'maxBatt', dbc:'BMS_maxPackTemperature'},
   {id:'battAvg', dbc:'Battery pack average'},
-  {id:'battTempPct', dbc:'Battery temp percent'},
-  {id:'heatTarget', dbc:'BMSinletActiveHeatTarget312'},
-  {id:'coolTarget', dbc:'BMSinletActiveCoolTarget312'},
+  {id:'battTempPct', dbc:'BMS_socBattTempPct'},
+  {id:'heatTarget', dbc:'BMS_inletActiveHeatTargetT'},
+  {id:'coolTarget', dbc:'BMS_inletActiveCoolTargetT'},
   {id:'batFlow', dbc:'VCFRONT_coolantFlowBatActual'},
   {id:'ptFlow', dbc:'VCFRONT_coolantFlowPTActual'},
   {id:'batInlet', dbc:'VCFRONT_tempCoolantBatInlet'},
   {id:'ptInlet', dbc:'VCFRONT_tempCoolantPTInlet'},
-  {id:'chargeKw', dbc:'ChargeLinePower264'},
-  {id:'chargeV', dbc:'ChargeLineVoltage264'},
-  {id:'chargeA', dbc:'ChargeLineCurrent264'},
+  {id:'chargeKw', dbc:'PCS_chgInputPower'},
+  {id:'chargeV', dbc:'PCS_chgInputVoltage'},
+  {id:'chargeA', dbc:'PCS_chgLineCurrent'},
   {id:'cabin', dbc:'VCRIGHT_hvacCabinTempEst'},
   {id:'humidity', dbc:'VCRIGHT_thsHumidity'},
   {id:'odometer', dbc:'DI_odometer'},
@@ -2288,6 +2432,25 @@ var RANGE_SIGNALS=[
   {id:'efficiency', dbc:'Efficiency'},
   {id:'auxKw', dbc:'Aux power'}
 ];
+var LEGACY_SIGNAL_ALIASES={
+  BattVoltage132:'volts',
+  SmoothBattCurrent132:'amps',
+  SOCave292:'soc',
+  DIS_torqueActual:'torque',
+  TempInverter376:'frontTemp',
+  RearTempInverter315:'rearTemp',
+  FrontPower2E5:'frontKw',
+  RearPower266:'rearKw',
+  FrontPowerLimit2E5:'frontLimit',
+  RearPowerLimit266:'rearLimit',
+  BMSminPackTemperature:'minBatt',
+  BMSmaxPackTemperature:'maxBatt',
+  BMSinletActiveHeatTarget312:'heatTarget',
+  BMSinletActiveCoolTarget312:'coolTarget',
+  ChargeLinePower264:'chargeKw',
+  ChargeLineVoltage264:'chargeV',
+  ChargeLineCurrent264:'chargeA'
+};
 function rangeSignalLabel(id){
   for(var i=0;i<RANGE_SIGNALS.length;i++) if(RANGE_SIGNALS[i].id===id) return RANGE_SIGNALS[i].dbc;
   var metric=METRICS[id];
@@ -2494,6 +2657,10 @@ function calcSignalIdFromName(name){
   for(var i=0;i<RANGE_SIGNALS.length;i++){
     if(String(RANGE_SIGNALS[i].dbc||'').toLowerCase()===key || String(RANGE_SIGNALS[i].id||'').toLowerCase()===key) return RANGE_SIGNALS[i].id;
   }
+  var aliasKeys=Object.keys(LEGACY_SIGNAL_ALIASES);
+  for(var a=0;a<aliasKeys.length;a++){
+    if(aliasKeys[a].toLowerCase()===key) return LEGACY_SIGNAL_ALIASES[aliasKeys[a]];
+  }
   return METRICS[name]?name:'';
 }
 function calcKnownNames(){
@@ -2501,6 +2668,9 @@ function calcKnownNames(){
   RANGE_SIGNALS.forEach(function(sig){
     if(sig.dbc) names.push({name:sig.dbc, id:sig.id});
     if(sig.id && sig.id!==sig.dbc) names.push({name:sig.id, id:sig.id});
+  });
+  Object.keys(LEGACY_SIGNAL_ALIASES).forEach(function(alias){
+    names.push({name:alias, id:LEGACY_SIGNAL_ALIASES[alias]});
   });
   names.sort(function(a,b){ return b.name.length-a.name.length; });
   return names;
@@ -2885,36 +3055,36 @@ var editingMetric='';
 var TILE_INFO={
   efficiency:{label:'Efficiency', unit:'Wh/mi', note:'Wh/mi is pack power divided by speed. Positive means consumption.', signals:[
     {id:'0x257', name:'DI_vehicleSpeed', detail:'12|12, 0.08 kph, offset -40'},
-    {id:'0x132', name:'BattVoltage132', detail:'0|16, 0.01 V'},
-    {id:'0x132', name:'SmoothBattCurrent132', detail:'16|16 signed, -0.1 A'}
+    {id:'0x132', name:'BMS_packVoltage', detail:'0|16, 0.01 V'},
+    {id:'0x132', name:'BMS_packCurrentFiltered', detail:'16|16 signed, -0.1 A'}
   ]},
   soc:{label:'Battery', unit:'%', note:'The Drive battery tile also shows remaining and full-pack energy.', signals:[
-    {id:'0x292', name:'SOCave292', detail:'30|10, 0.1 %'},
+    {id:'0x292', name:'BMS_socUI', detail:'10|10, 0.1 %'},
     {id:'0x352', name:'BMS_nominalEnergyRemaining', detail:'mux 0, 32|16, 0.02 kWh'},
     {id:'0x352', name:'BMS_nominalFullPackEnergy', detail:'mux 0, 16|16, 0.02 kWh'}
   ]},
-  packKw:{label:'Pack', unit:'kW', note:'Pack power is BattVoltage132 times SmoothBattCurrent132. Zero sits in the middle. The top is the discharge limit and the bottom is the regen limit. Discharge fills upward and regen fills downward.', signals:[
-    {id:'0x132', name:'BattVoltage132', detail:'0|16, 0.01 V'},
-    {id:'0x132', name:'SmoothBattCurrent132', detail:'16|16 signed, -0.1 A'},
+  packKw:{label:'Pack', unit:'kW', note:'Pack power is BMS_packVoltage times BMS_packCurrentFiltered. Zero sits in the middle. The top is the discharge limit and the bottom is the regen limit. Discharge fills upward and regen fills downward.', signals:[
+    {id:'0x132', name:'BMS_packVoltage', detail:'0|16, 0.01 V'},
+    {id:'0x132', name:'BMS_packCurrentFiltered', detail:'16|16 signed, -0.1 A'},
     {id:'0x252', name:'BMS_maxRegenPower', detail:'0|16, 0.01 kW'},
-    {id:'0x252', name:'BMS_maxDischargePower', detail:'16|16, 0.01 kW'}
+    {id:'0x252', name:'BMS_maxDischargePower', detail:'16|16, 0.013 kW'}
   ]},
   frontKw:{label:'Front Motor', unit:'kW', signals:[
-    {id:'0x2E5', name:'FrontPower2E5', detail:'0|11 signed, 0.5 kW'},
-    {id:'0x376', name:'TempInverter376', detail:'8|8, 1 C, offset -40'},
-    {id:'0x2E5', name:'FrontPowerLimit2E5', detail:'48|9, 1 kW'}
+    {id:'0x2E5', name:'DIF_elecPower', detail:'0|11 signed, 0.5 kW'},
+    {id:'0x376', name:'DIF_inverterT', detail:'mux DIF_tempIndex=0, 16|8, 1 C, offset -40'},
+    {id:'0x2E5', name:'DIF_drivePowerMax', detail:'48|9, 1 kW'}
   ]},
   rearKw:{label:'Rear Motor', unit:'kW', note:'The Drive rear tile also shows rear torque.', signals:[
-    {id:'0x266', name:'RearPower266', detail:'0|11 signed, 0.5 kW'},
-    {id:'0x315', name:'RearTempInverter315', detail:'8|8, 1 C, offset -40'},
-    {id:'0x266', name:'RearPowerLimit266', detail:'48|9, 1 kW'},
-    {id:'0x1D8', name:'DIS_torqueActual', detail:'24|13 signed, 2 Nm'}
+    {id:'0x266', name:'DIR_elecPower', detail:'0|11 signed, 0.5 kW'},
+    {id:'0x315', name:'DIR_inverterT', detail:'mux DIR_tempIndex=0, 16|8, 1 C, offset -40'},
+    {id:'0x266', name:'DIR_drivePowerMax', detail:'48|9, 1 kW'},
+    {id:'0x1D8', name:'DIR_torqueActual', detail:'21|13 signed, 0.222 Nm'}
   ]},
   battAvg:{label:'Battery temp', unit:'°F', note:'The tile value and fill use the average of min and max. The fill range uses the heat and cool targets.', signals:[
-    {id:'0x312', name:'BMSmaxPackTemperature', detail:'53|9, 0.25 C, offset -25'},
-    {id:'0x312', name:'BMSminPackTemperature', detail:'44|9, 0.25 C, offset -25'},
-    {id:'0x312', name:'BMSinletActiveHeatTarget312', detail:'35|9, 0.25 C, offset -25'},
-    {id:'0x312', name:'BMSinletActiveCoolTarget312', detail:'17|9, 0.25 C, offset -25'}
+    {id:'0x312', name:'BMS_maxPackTemperature', detail:'53|9, 0.25 C, offset -25'},
+    {id:'0x312', name:'BMS_minPackTemperature', detail:'44|9, 0.25 C, offset -25'},
+    {id:'0x312', name:'BMS_inletActiveHeatTargetT', detail:'35|9, 0.25 C, offset -25'},
+    {id:'0x312', name:'BMS_inletActiveCoolTargetT', detail:'17|9, 0.25 C, offset -25'}
   ]},
   batFlow:{label:'Battery coolant flow', unit:'LPM', signals:[
     {id:'0x241', name:'VCFRONT_coolantFlowBatActual', detail:'0|9, 0.1 LPM'},
@@ -2932,39 +3102,39 @@ var TILE_INFO={
     {id:'0x352', name:'BMS_nominalFullPackEnergy', detail:'mux 0, 16|16, 0.02 kWh'}
   ]},
   volts:{label:'Voltage', unit:'V', signals:[
-    {id:'0x132', name:'BattVoltage132', detail:'0|16, 0.01 V'}
+    {id:'0x132', name:'BMS_packVoltage', detail:'0|16, 0.01 V'}
   ]},
   amps:{label:'Current', unit:'A', signals:[
-    {id:'0x132', name:'SmoothBattCurrent132', detail:'16|16 signed, -0.1 A'}
+    {id:'0x132', name:'BMS_packCurrentFiltered', detail:'16|16 signed, -0.1 A'}
   ]},
   minBatt:{label:'Battery min', unit:'°F', signals:[
-    {id:'0x312', name:'BMSminPackTemperature', detail:'44|9, 0.25 C, offset -25'},
-    {id:'0x312', name:'BMSinletActiveHeatTarget312', detail:'35|9, 0.25 C, offset -25'},
-    {id:'0x312', name:'BMSinletActiveCoolTarget312', detail:'17|9, 0.25 C, offset -25'}
+    {id:'0x312', name:'BMS_minPackTemperature', detail:'44|9, 0.25 C, offset -25'},
+    {id:'0x312', name:'BMS_inletActiveHeatTargetT', detail:'35|9, 0.25 C, offset -25'},
+    {id:'0x312', name:'BMS_inletActiveCoolTargetT', detail:'17|9, 0.25 C, offset -25'}
   ]},
   maxBatt:{label:'Battery max', unit:'°F', signals:[
-    {id:'0x312', name:'BMSmaxPackTemperature', detail:'53|9, 0.25 C, offset -25'},
-    {id:'0x312', name:'BMSinletActiveHeatTarget312', detail:'35|9, 0.25 C, offset -25'},
-    {id:'0x312', name:'BMSinletActiveCoolTarget312', detail:'17|9, 0.25 C, offset -25'}
+    {id:'0x312', name:'BMS_maxPackTemperature', detail:'53|9, 0.25 C, offset -25'},
+    {id:'0x312', name:'BMS_inletActiveHeatTargetT', detail:'35|9, 0.25 C, offset -25'},
+    {id:'0x312', name:'BMS_inletActiveCoolTargetT', detail:'17|9, 0.25 C, offset -25'}
   ]},
   chargeKw:{label:'Charge line', unit:'kW', note:'The charge tile also shows pack power from battery voltage and current.', signals:[
-    {id:'0x264', name:'ChargeLinePower264', detail:'24|8, 0.1 kW'},
-    {id:'0x132', name:'BattVoltage132', detail:'0|16, 0.01 V'},
-    {id:'0x132', name:'SmoothBattCurrent132', detail:'16|16 signed, -0.1 A'}
+    {id:'0x264', name:'PCS_chgInputPower', detail:'24|8, 0.1 kW'},
+    {id:'0x132', name:'BMS_packVoltage', detail:'0|16, 0.01 V'},
+    {id:'0x132', name:'BMS_packCurrentFiltered', detail:'16|16 signed, -0.1 A'}
   ]},
   chargeV:{label:'Charge voltage', unit:'V', signals:[
-    {id:'0x264', name:'ChargeLineVoltage264', detail:'0|14, 0.0333 V'}
+    {id:'0x264', name:'PCS_chgInputVoltage', detail:'0|14, 0.033 V'}
   ]},
   chargeA:{label:'Charge current', unit:'A', signals:[
-    {id:'0x264', name:'ChargeLineCurrent264', detail:'14|9, 0.1 A'}
+    {id:'0x264', name:'PCS_chgLineCurrent', detail:'14|9, 0.1 A'}
   ]},
   tripMiles:{label:'Trip distance', unit:'Miles', note:'Miles this trip are DI_odometer minus the odometer saved at the last reset.', signals:[
     {id:'0x3B6', name:'DI_odometer', detail:'0|32, 0.001 km'},
     {id:'trip', name:'TripStartOdometer', detail:'odometer miles saved by Reset trip'}
   ]},
-  tripKwh:{label:'Energy', unit:'kWh', note:'Energy this trip integrates BattVoltage132 times SmoothBattCurrent132, the same way the OLED trip page did.', signals:[
-    {id:'0x132', name:'BattVoltage132', detail:'0|16, 0.01 V'},
-    {id:'0x132', name:'SmoothBattCurrent132', detail:'16|16 signed, -0.1 A'},
+  tripKwh:{label:'Energy', unit:'kWh', note:'Energy this trip integrates BMS_packVoltage times BMS_packCurrentFiltered, the same way the OLED trip page did.', signals:[
+    {id:'0x132', name:'BMS_packVoltage', detail:'0|16, 0.01 V'},
+    {id:'0x132', name:'BMS_packCurrentFiltered', detail:'16|16 signed, -0.1 A'},
     {id:'trip', name:'TripEnergyKwh', detail:'kWh added from pack power since Reset trip'}
   ]},
   tripEff:{label:'Efficiency', unit:'Wh/mi', note:'Average Wh/mi this trip is trip energy divided by trip miles.', signals:[
@@ -4935,8 +5105,7 @@ document.getElementById('tripReset').addEventListener('click', function(){
 });
 paintFills(null, false);
 setTestUi();
-tick();
-setInterval(tick, 250);
+startMetricsStream();
 </script>
 </body>
 </html>
