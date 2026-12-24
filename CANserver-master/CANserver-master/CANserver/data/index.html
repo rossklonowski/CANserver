@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" data-tile-size="l" data-tile-secondary-size="l">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
@@ -11,7 +11,7 @@
       --line:rgba(28,28,30,.12); --amber:#E0B03A; --green:#3A3A3C; --red:#C4372C;
       --on:#1C1C1E; --on-ink:#F5F5F7; --bar:#1C1C1E; --bar-ink:#F5F5F7;
       --fill:rgba(28,28,30,.14); --fill-low:rgba(196,55,44,.42); --fill-water:rgba(46,122,184,.4);
-      --tile-alpha:.72;
+      --tile-alpha:.72; --tile-text:1; --tile-secondary:2;
     }
     [data-theme="dark"] {
       --bg:#1C1C1E; --card:#2C2C2E; --card2:#3A3A3C; --ink:#F5F5F7; --muted:#A1A1A6;
@@ -19,8 +19,16 @@
       --line:rgba(255,255,255,.08); --amber:#E0B03A; --green:#D1D1D6; --red:#E26A5C;
       --on:#F5F5F7; --on-ink:#1C1C1E; --bar:#111113; --bar-ink:#F5F5F7;
       --fill:rgba(255,255,255,.12); --fill-low:rgba(226,106,92,.4); --fill-water:rgba(86,168,214,.46);
-      --tile-alpha:.72;
+      --tile-alpha:.72; --tile-text:1; --tile-secondary:2;
     }
+    html[data-tile-size="s"] { --tile-text:.78; }
+    html[data-tile-size="m"] { --tile-text:.9; }
+    html[data-tile-size="l"] { --tile-text:1; }
+    html[data-tile-size="xl"] { --tile-text:1.22; }
+    html[data-tile-secondary-size="s"] { --tile-secondary:1.56; }
+    html[data-tile-secondary-size="m"] { --tile-secondary:1.8; }
+    html[data-tile-secondary-size="l"] { --tile-secondary:2; }
+    html[data-tile-secondary-size="xl"] { --tile-secondary:2.44; }
     * { box-sizing:border-box; }
     html, body { height:100%; height:100dvh; overflow:hidden; }
     body {
@@ -47,7 +55,30 @@
       box-shadow:0 12px 32px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.24);
       backdrop-filter:blur(22px) saturate(1.7);
       -webkit-backdrop-filter:blur(22px) saturate(1.7);
+      transition:transform .22s ease, opacity .22s ease;
     }
+    .rail.nav-away {
+      transform:translateX(-50%) translateY(calc(100% + 28px));
+      opacity:0; pointer-events:none;
+    }
+    .nav-handle {
+      position:absolute; left:50%; bottom:calc(6px + env(safe-area-inset-bottom));
+      transform:translateX(-50%); z-index:13;
+      width:72px; height:28px; padding:0; border:0; border-radius:999px;
+      background:rgba(44,44,46,.62); color:var(--ink); cursor:pointer;
+      display:grid; place-items:center;
+      border:1px solid rgba(255,255,255,.2);
+      box-shadow:0 8px 20px rgba(0,0,0,.28);
+      backdrop-filter:blur(18px) saturate(1.6);
+      -webkit-backdrop-filter:blur(18px) saturate(1.6);
+      -webkit-tap-highlight-color:transparent;
+    }
+    [data-theme="light"] .nav-handle {
+      background:rgba(244,244,245,.72); border-color:rgba(255,255,255,.78);
+    }
+    .nav-handle svg { width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+    body.nav-open .nav-handle { bottom:calc(86px + env(safe-area-inset-bottom)); }
+    body.nav-open .nav-handle svg { transform:rotate(180deg); }
     [data-theme="light"] .rail {
       background:rgba(244,244,245,.58);
       border-color:rgba(255,255,255,.78);
@@ -91,6 +122,7 @@
     .pane { display:none; }
     .pane.on { display:flex; flex-direction:column; flex:1; min-height:0; padding-bottom:78px; }
     .pane.slide { display:flex; flex-direction:column; position:absolute; inset:0; padding-bottom:78px; }
+    body:not(.nav-open) .pane.on, body:not(.nav-open) .pane.slide { padding-bottom:36px; }
     .pane.snap { transition:transform .32s cubic-bezier(.22,.8,.28,1); }
     .page-dots {
       position:absolute; right:8px; top:50%; transform:translateY(-50%);
@@ -119,13 +151,13 @@
       gap:10px;
     }
     .driveboard .tile { min-height:0; padding:12px 14px; justify-content:flex-start; }
-    .driveboard .num { font-size:clamp(26px, 4.8vh, 46px); }
+    .driveboard .num { font-size:calc(clamp(48px, 10vh, 96px) * var(--tile-text)); }
     .drive-speed { grid-column:span 2; }
     .driveboard .batt-temp, .driveboard .fluid { grid-column:span 2; }
     .drive-speed .hero { text-align:left; margin-top:2px; }
-    .drive-speed .hero .num { font-size:clamp(48px, 10vh, 96px); }
+    .drive-speed .hero .num { font-size:calc(clamp(48px, 10vh, 96px) * var(--tile-text)); }
     .tile.fluid > .fill { background:var(--fill-water); }
-    .subline { margin-top:6px; color:var(--muted); font-size:14px; font-weight:650; line-height:1.25; }
+    .subline { margin-top:6px; color:var(--muted); font-size:calc(14px * var(--tile-secondary)); font-weight:650; line-height:1.25; }
     .viz, .tile, .half {
       background:rgba(var(--card-rgb), var(--tile-alpha)); border-radius:22px; min-height:0;
     }
@@ -164,7 +196,7 @@
     .driveboard .batt-temp { justify-content:space-between; }
     .batt-temp .temp-edge {
       display:flex; justify-content:center; align-items:baseline; gap:6px;
-      color:var(--muted); font-size:14px; font-weight:700;
+      color:var(--muted); font-size:calc(14px * var(--tile-text)); font-weight:700;
     }
     .batt-temp .num { text-align:center; }
     .pack-tile .num { margin-top:2px; }
@@ -172,7 +204,7 @@
     .driveboard .pack-power { justify-content:space-between; }
     .pack-power .temp-edge {
       display:flex; justify-content:center; align-items:baseline; gap:6px;
-      color:var(--muted); font-size:14px; font-weight:700;
+      color:var(--muted); font-size:calc(14px * var(--tile-text)); font-weight:700;
     }
     .pack-power .num, .pack-power .subline { text-align:center; }
     .pack-power > .fill {
@@ -207,11 +239,26 @@
     }
     .range-pop.on { display:flex; }
     .range-pop .card { width:min(100%, 360px); max-height:min(86vh, 640px); overflow:auto; }
+    .pop-head {
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      position:sticky; top:-14px; z-index:2; margin:-14px -14px 10px; padding:14px 14px 10px;
+      background:var(--card);
+    }
+    .pop-head h3 { margin:0; flex:1; min-width:0; }
+    .pop-close {
+      flex:0 0 auto; width:36px; height:36px; padding:0; border:0; border-radius:50%;
+      display:grid; place-items:center; cursor:pointer;
+      background:var(--card2); color:var(--muted);
+      -webkit-tap-highlight-color:transparent;
+    }
+    .pop-close svg { width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2.2; stroke-linecap:round; }
+    .pop-close:active { color:var(--ink); }
     #rangePop .card, #widgetPop .card { background:var(--card); }
     #rangePop .field input, #rangePop .field textarea, #rangePop .field select, #widgetPop .field input { background:var(--card2); }
     #rangePop .log-row button.ghost { background:var(--card2); }
     #rangePop .seg { background:var(--card2); margin-top:0; }
     #rangePop .seg button { padding:10px; font-size:14px; }
+    #rangeMinMode button, #rangeMaxMode button { padding:10px 4px; font-size:13px; line-height:1.2; }
     .calc-fields[hidden], #tileSignalSignalFields[hidden], #tileSecondarySignalFields[hidden], #tileCalcInsertFields[hidden], #tileCalcSuggest[hidden], .signal-fields[hidden] { display:none; }
     .calc-ops { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin:8px 0; }
     .calc-ops button {
@@ -227,9 +274,27 @@
       white-space:pre-wrap; overflow-wrap:anywhere;
     }
     @media (max-width:820px) {
-      .range-pop { padding:8px; padding-bottom:calc(8px + env(safe-area-inset-bottom)); align-items:flex-end; }
-      #rangePop .card { width:100%; max-height:min(92dvh, 100%); border-bottom-left-radius:0; border-bottom-right-radius:0; }
-      #tileCalcEq { min-height:9em; font-size:17px; }
+      .range-pop { padding:4px; padding-bottom:calc(4px + env(safe-area-inset-bottom)); align-items:flex-end; }
+      #rangePop .card {
+        width:100%; max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 8px);
+        padding:18px; border-radius:22px 22px 0 0;
+      }
+      #rangePop .pop-head { top:-18px; margin:-18px -18px 14px; padding:18px 18px 12px; }
+      #rangePop .pop-head h3 { font-size:18px; }
+      #rangePop .pop-close { width:44px; height:44px; }
+      #rangePop .pop-close svg { width:22px; height:22px; }
+      #rangePop .field { gap:8px; margin-top:14px; }
+      #rangePop .field label { font-size:16px; }
+      #rangePop .field input, #rangePop .field textarea, #rangePop .field select {
+        min-height:52px; padding:14px; font-size:17px;
+      }
+      #rangePop .seg button { min-height:50px; padding:12px 8px; font-size:16px; }
+      #rangeMinMode button, #rangeMaxMode button { min-height:54px; padding:10px 5px; font-size:14px; }
+      #rangePop .signal-pick button { min-height:48px; padding:12px 14px; font-size:16px; }
+      #rangePop .log-row button { min-height:48px; padding:13px 16px; font-size:16px; }
+      #rangePop .log-status { font-size:16px; }
+      #tileCalcEq { min-height:10em; font-size:18px; }
+      #tileCalcInsert { min-height:48px; font-size:16px; }
     }
     .signal-pick {
       display:flex; flex-direction:column; gap:6px; margin-top:8px;
@@ -316,7 +381,13 @@
     .drag-page-drop span { display:flex; flex-direction:column; align-items:center; gap:2px; }
     body.tile-edit .pane .board-custom [data-widget].dropping { animation:none; z-index:10; }
     body.tile-edit .pane .board-custom [data-widget].resizing { animation:none; z-index:9; box-shadow:0 0 0 2px var(--ink); }
-    body.tile-edit .motor-swap { display:none; }
+    body.tile-edit .motor-swap, body.tile-edit .trip-reset { display:none; }
+    .trip-reset {
+      align-self:flex-end; margin:0 0 8px;
+      border:0; border-radius:14px; background:var(--card2); color:var(--ink);
+      min-height:40px; padding:8px 14px; font-size:13px; font-weight:700; cursor:pointer;
+      -webkit-tap-highlight-color:transparent; touch-action:manipulation;
+    }
     body.tile-edit .pane .board-custom [data-widget].pairs { background:rgba(var(--card2-rgb), var(--tile-alpha)); }
     @keyframes tile-jiggle {
       from { transform:rotate(-.6deg); }
@@ -353,21 +424,25 @@
       border-right:4px solid var(--ink); border-bottom:4px solid var(--ink); border-radius:0 0 12px 0;
     }
 
-    .pane .board-custom [data-widget].compact .num { font-size:clamp(20px, 3.2vh, 30px); }
-    .pane .board-custom [data-widget].narrow .hero .num { font-size:clamp(28px, 5.6vh, 46px); }
-    .pane .board-custom [data-widget].compact .temp-edge { font-size:11px; }
-    .pane .board-custom [data-widget].compact .subline { margin-top:1px; font-size:11px; }
-    .pane .board-custom [data-widget].motor.narrow .num { font-size:clamp(28px, 5vh, 48px); }
-    .pane .board-custom [data-widget].motor.narrow .temp { font-size:clamp(20px, 3.4vh, 32px); }
-    .pane .board-custom [data-widget].big .num { font-size:clamp(44px, 8vh, 88px); }
+    .pane .board-custom [data-widget].compact .num { font-size:calc(clamp(48px, 10vh, 96px) * var(--tile-text)); }
+    .pane .board-custom [data-widget].narrow .hero .num { font-size:calc(clamp(48px, 10vh, 96px) * var(--tile-text)); }
+    .pane .board-custom [data-widget].compact .temp-edge { font-size:calc(11px * var(--tile-text)); }
+    .pane .board-custom [data-widget].compact .subline { margin-top:1px; font-size:calc(11px * var(--tile-secondary)); }
+    .pane .board-custom [data-widget].motor.narrow .num { font-size:calc(clamp(48px, 10vh, 96px) * var(--tile-text)); }
+    .pane .board-custom [data-widget].motor .num.temp,
+    .pane .board-custom [data-widget].motor.narrow .num.temp,
+    .pane .board-custom [data-widget].compact.motor .num.temp,
+    .pane .board-custom [data-widget].big.motor .num.temp { font-size:calc(14px * var(--tile-secondary)); font-weight:650; letter-spacing:0; color:var(--muted); line-height:1.25; }
+    .pane .board-custom [data-widget].compact.motor .num.temp { margin-top:1px; font-size:calc(11px * var(--tile-secondary)); }
+    .pane .board-custom [data-widget].big .num { font-size:calc(clamp(48px, 10vh, 96px) * var(--tile-text)); }
     .pane .board-custom [data-widget].tiny:not(.pairs), .pane .board-custom [data-widget].tiny .half { padding:4px 10px; justify-content:center; }
     .pane .board-custom [data-widget].tiny .subline,
     .pane .board-custom [data-widget].tiny .temp-edge,
     .pane .board-custom [data-widget].tiny .temp,
     .pane .board-custom [data-widget].tiny svg,
     .pane .board-custom [data-widget].tiny .hero ~ .lbl { display:none; }
-    .pane .board-custom [data-widget].tiny .lbl { font-size:11px; line-height:1.1; }
-    .pane .board-custom [data-widget].tiny .num { font-size:20px; margin-top:1px; }
+    .pane .board-custom [data-widget].tiny .lbl { font-size:calc(11px * var(--tile-text)); line-height:1.1; }
+    .pane .board-custom [data-widget].tiny .num { font-size:calc(clamp(48px, 10vh, 96px) * var(--tile-text)); margin-top:1px; }
     .pane .board-custom [data-widget].tiny.pairs.tall > .half + .half { margin-top:3px; }
     .pane .board-custom [data-widget].tall.pairs { flex-direction:column; }
     .pane .board-custom [data-widget].tall.pairs > .half + .half { margin-left:0; margin-top:8px; }
@@ -381,11 +456,11 @@
     #pane-charge .metrics { grid-template-columns:1fr; grid-template-rows:1fr 1fr 1fr 1fr; grid-auto-rows:unset; }
     .tile { padding:14px 16px; display:flex; flex-direction:column; justify-content:center; min-width:0; min-height:108px; }
     .tile.wide { grid-column:1 / -1; }
-    .lbl { font-size:13px; font-weight:650; color:var(--muted); }
+    .lbl { font-size:calc(13px * var(--tile-text)); font-weight:650; color:var(--muted); }
     .num { font-weight:700; letter-spacing:-.04em; line-height:.92; font-variant-numeric:tabular-nums; }
     .num .u { font-size:.46em; font-weight:700; color:var(--muted); margin-left:.15em; letter-spacing:0; }
-    .hero .num { font-size:clamp(52px, 11vh, 108px); }
-    .tile .num { font-size:clamp(28px, 5.4vh, 48px); margin-top:4px; }
+    .hero .num { font-size:calc(clamp(48px, 10vh, 96px) * var(--tile-text)); }
+    .tile .num { font-size:calc(clamp(48px, 10vh, 96px) * var(--tile-text)); margin-top:4px; }
     .ring-wrap { display:flex; align-items:center; gap:12px; }
     .ring {
       width:72px; height:72px; border-radius:50%; flex-shrink:0;
@@ -394,7 +469,7 @@
     }
     .ring span {
       width:52px; height:52px; border-radius:50%; background:var(--card);
-      display:grid; place-items:center; font-size:16px; font-weight:700;
+      display:grid; place-items:center; font-size:calc(16px * var(--tile-text)); font-weight:700;
     }
     .meter { margin-top:8px; }
     .track { height:8px; border-radius:999px; background:var(--card2); overflow:hidden; }
@@ -407,8 +482,8 @@
     #pane-motors.slide { position:absolute; }
     .motors { flex:1; display:grid; grid-template-columns:1fr; grid-template-rows:1fr 1fr; gap:12px; min-height:0; }
     .motors.side { grid-template-columns:1fr 1fr; grid-template-rows:1fr; }
-    .motors.side .motor .num { font-size:clamp(32px, 7vh, 64px); }
-    .motors.side .motor .temp { font-size:clamp(22px, 4.4vh, 40px); }
+    .motors.side .motor .num { font-size:calc(clamp(48px, 10vh, 96px) * var(--tile-text)); }
+    .motors.side .motor .num.temp { font-size:calc(14px * var(--tile-secondary)); }
     .motor-swap {
       position:absolute; top:10px; right:10px; z-index:4;
       border:0; border-radius:14px; background:var(--card2); color:var(--ink);
@@ -418,15 +493,17 @@
     .motor-swap[aria-pressed="true"] { background:var(--on); color:var(--on-ink); }
     .pairvals { display:flex; gap:18px; margin-top:4px; }
     .pairvals .sub { display:flex; flex-direction:column; gap:2px; min-width:0; }
-    .pairvals .lbl { font-size:12px; }
-    .pairvals .num { font-size:clamp(22px, 4.2vh, 36px); margin-top:0; }
-    .motor .num { font-size:clamp(42px, 9vh, 84px); }
-    .motor .temp { font-size:clamp(28px, 5.5vh, 48px); margin-top:8px; }
+    .pairvals .lbl { font-size:calc(12px * var(--tile-text)); }
+    .pairvals .num { font-size:calc(clamp(48px, 10vh, 96px) * var(--tile-text)); margin-top:0; }
+    .motor .num { font-size:calc(clamp(48px, 10vh, 96px) * var(--tile-text)); }
+    .motor .num.temp { font-size:calc(14px * var(--tile-secondary)); font-weight:650; letter-spacing:0; color:var(--muted); margin-top:6px; line-height:1.25; }
+    .motor .num.temp .u { font-size:1em; margin-left:0; color:inherit; letter-spacing:0; }
     .service {
       flex-shrink:0; margin:10px 12px 0; background:var(--bar); color:var(--bar-ink);
       border-radius:14px; padding:10px 14px; display:flex; justify-content:space-between; gap:10px;
       font-size:13px; font-weight:700; letter-spacing:.04em; text-transform:uppercase;
     }
+    .service[hidden] { display:none; }
     .settings-rail {
       width:64px; flex-shrink:0; display:flex; flex-direction:column; gap:8px;
     }
@@ -485,27 +562,50 @@
       .shell { flex-direction:row; padding:8px; gap:8px; position:relative; }
       .rail { width:min(calc(100% - 16px), 420px); bottom:calc(8px + env(safe-area-inset-bottom)); }
       .rail button { flex:1 1 0; min-width:56px; min-height:52px; padding:6px 2px 5px; }
+      body.nav-open .nav-handle { bottom:calc(80px + env(safe-area-inset-bottom)); }
       .pane.on, .pane.slide { overflow:hidden; padding-bottom:74px; }
+      body:not(.nav-open) .pane.on, body:not(.nav-open) .pane.slide { padding-bottom:36px; }
       .pane.util.on, .pane.util.slide { overflow:auto; }
       #pane-settings.on, #pane-settings.slide { overflow:hidden; }
       .stage { grid-template-columns:1fr; grid-template-rows:minmax(108px,.7fr) minmax(0,1.3fr); }
       .viz { min-height:0; }
       .viz svg { width:72px; }
-      .viz .hero .num { font-size:clamp(36px, 7vh, 64px); }
+      .viz .hero .num { font-size:calc(clamp(36px, 7vh, 64px) * var(--tile-text)); }
       .metrics { grid-template-columns:1fr 1fr; grid-auto-rows:minmax(0,1fr); }
       .metrics .tile, .stage .tile { min-height:0; padding:8px 10px; }
-      .metrics .num, .stage .tile .num { font-size:clamp(20px, 3.4vh, 32px); }
+      .metrics .num, .stage .tile .num { font-size:calc(clamp(36px, 7vh, 64px) * var(--tile-text)); }
       .driveboard { grid-template-columns:1fr 1fr; grid-template-rows:1.1fr 1fr 1fr 1fr 1fr 1fr; height:100%; gap:6px; }
       .driveboard .batt-temp { grid-column:span 2; }
       .driveboard .fluid { grid-column:auto; }
-      .batt-temp .temp-edge, .pack-power .temp-edge { font-size:12px; }
+      .batt-temp .temp-edge, .pack-power .temp-edge { font-size:calc(12px * var(--tile-text)); }
       .drive-speed { grid-column:span 2; }
       .drive-speed .hero { text-align:left; }
       .driveboard .drive-speed { min-height:0; }
       .driveboard .tile, .driveboard .half { padding:8px 10px; }
-      .driveboard .num { font-size:clamp(20px, 3.6vh, 32px); }
-      .drive-speed .hero .num { font-size:clamp(36px, 7vh, 64px); }
-      .subline { font-size:12px; margin-top:3px; }
+      .driveboard .num { font-size:calc(clamp(36px, 7vh, 64px) * var(--tile-text)); }
+      .drive-speed .hero .num { font-size:calc(clamp(36px, 7vh, 64px) * var(--tile-text)); }
+      .tile .num, .hero .num, .motor .num,
+      .pane .board-custom [data-widget].compact .num,
+      .pane .board-custom [data-widget].narrow .hero .num,
+      .pane .board-custom [data-widget].motor.narrow .num,
+      .pane .board-custom [data-widget].big .num,
+      .pane .board-custom [data-widget].tiny .num { font-size:calc(clamp(36px, 7vh, 64px) * var(--tile-text)); }
+      .motor .num.temp,
+      .motors.side .motor .num.temp,
+      .pane .board-custom [data-widget].motor .num.temp,
+      .pane .board-custom [data-widget].motor.narrow .num.temp,
+      .pane .board-custom [data-widget].big.motor .num.temp { font-size:calc(12px * var(--tile-secondary)); margin-top:3px; }
+      .pane .board-custom [data-widget].compact.motor .num.temp { font-size:calc(11px * var(--tile-secondary)); margin-top:1px; }
+      .subline { font-size:calc(12px * var(--tile-secondary)); margin-top:3px; }
+      .pane .board-custom [data-widget].compact:has(> .subline:not([hidden])) { padding:4px 8px; }
+      .pane .board-custom [data-widget].compact:has(> .subline:not([hidden])) > .lbl { font-size:calc(11px * var(--tile-text)); }
+      .pane .board-custom [data-widget].compact:has(> .subline:not([hidden])) > .num,
+      .pane .board-custom [data-widget].compact:has(> .subline:not([hidden])) .hero .num { font-size:calc(clamp(26px, 4.4vh, 40px) * var(--tile-text)); margin-top:1px; }
+      .pane .board-custom [data-widget].compact:has(> .subline:not([hidden])) > .subline { margin-top:1px; line-height:1.1; }
+      .pane .board-custom [data-widget].compact.narrow:has(> .subline:not([hidden])) { padding:2px 8px; }
+      .pane .board-custom [data-widget].compact.narrow:has(> .subline:not([hidden])) > .lbl { font-size:calc(10px * var(--tile-text)); }
+      .pane .board-custom [data-widget].compact.narrow:has(> .subline:not([hidden])) > .num { font-size:calc(clamp(16px, 2.1vh, 22px) * var(--tile-text)); }
+      .pane .board-custom [data-widget].compact.narrow:has(> .subline:not([hidden])) > .subline { line-height:1; }
       .service { margin:8px 8px 0; }
       .motor-swap { top:8px; right:8px; min-height:36px; padding:6px 10px; }
       .motors.side { gap:8px; }
@@ -513,20 +613,24 @@
     }
     @media (max-height:720px) {
       .rail button { min-height:46px; }
-      .hero .num { font-size:clamp(44px, 10vh, 84px); }
-      .tile .num { font-size:clamp(24px, 4.6vh, 36px); }
     }
   </style>
 </head>
-<body>
-  <div class="service">
+<body class="nav-open">
+  <div class="service" id="svcBanner">
     <span>CANserver</span>
     <span id="svcLine">NOT CONNECTED TO CAR</span>
   </div>
   <div class="shell">
+    <button type="button" class="nav-handle" id="navHandle" title="Show pages" aria-label="Show pages" aria-expanded="true">
+      <svg viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/></svg>
+    </button>
     <nav class="rail" id="rail">
       <button type="button" class="on" data-tab="drive" title="Drive" aria-label="Drive">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 13l4-4"/></svg><span>Drive</span>
+      </button>
+      <button type="button" data-tab="trip" title="Trip" aria-label="Trip">
+        <svg viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 5h10l-2 4 2 4H5"/></svg><span>Trip</span>
       </button>
       <button type="button" data-tab="batt" title="Battery" aria-label="Battery">
         <svg viewBox="0 0 24 24"><rect x="3" y="7" width="16" height="10" rx="2"/><path d="M19 10h2v4h-2"/></svg><span>Battery</span>
@@ -589,6 +693,28 @@
         </div>
       </div>
 
+      <div class="pane" id="pane-trip">
+        <button type="button" class="trip-reset" id="tripReset">Reset trip</button>
+        <div class="driveboard">
+          <div class="tile" data-metric="tripMiles" data-widget="tripMiles">
+            <div class="lbl tile-name">Trip distance</div>
+            <div class="num"><span id="tripMiles">—</span><span class="u">Miles</span></div>
+          </div>
+          <div class="tile" data-metric="tripKwh" data-widget="tripKwh">
+            <div class="lbl tile-name">Energy</div>
+            <div class="num"><span id="tripKwh">—</span><span class="u">kWh</span></div>
+          </div>
+          <div class="tile" data-metric="tripEff" data-widget="tripEff">
+            <div class="lbl tile-name">Efficiency</div>
+            <div class="num"><span id="tripEff">—</span><span class="u">Wh/mi</span></div>
+          </div>
+          <div class="tile" data-metric="odometer" data-widget="odometer">
+            <div class="lbl tile-name">Odometer</div>
+            <div class="num"><span id="tripOdo">—</span><span class="u">mi</span></div>
+          </div>
+        </div>
+      </div>
+
       <div class="pane" id="pane-batt">
         <div class="stage">
           <div class="viz" data-metric="soc" data-widget="soc">
@@ -645,6 +771,13 @@
           <div class="settings-pane on" id="settings-display">
             <div class="cards">
               <div class="card">
+                <h3>Connection</h3>
+                <div class="kv">
+                  <div class="row"><span class="k">Server</span><span class="v" id="connServer">Not connected</span></div>
+                  <div class="row"><span class="k">Car</span><span class="v" id="connStatus">Not connected</span></div>
+                </div>
+              </div>
+              <div class="card">
                 <h3>Theme</h3>
                 <div class="kv"><div class="row"><span class="k">Appearance</span><span class="v" id="themeLabel">Dark</span></div></div>
                 <div class="seg" id="themeSeg">
@@ -653,16 +786,22 @@
                 </div>
               </div>
               <div class="card">
-                <h3>Value test</h3>
-                <div class="log-status" id="testStatus">Starts moving sample values so the dashboard can be checked without the car.</div>
-                <div class="log-row" style="margin-top:12px;margin-bottom:0">
-                  <button type="button" id="testBtn" onclick="toggleTest()">Start test</button>
+                <h3>Text size</h3>
+                <div class="kv"><div class="row"><span class="k">Tiles</span><span class="v" id="tileSizeLabel">L</span></div></div>
+                <div class="seg" id="tileSizeSeg">
+                  <button type="button" data-tile-size="s">S</button>
+                  <button type="button" data-tile-size="m">M</button>
+                  <button type="button" data-tile-size="l" class="on">L</button>
+                  <button type="button" data-tile-size="xl">XL</button>
+                </div>
+                <div class="kv" style="margin-top:10px"><div class="row"><span class="k">Secondary</span><span class="v" id="tileSecondarySizeLabel">L</span></div></div>
+                <div class="seg" id="tileSecondarySizeSeg">
+                  <button type="button" data-tile-secondary-size="s">S</button>
+                  <button type="button" data-tile-secondary-size="m">M</button>
+                  <button type="button" data-tile-secondary-size="l" class="on">L</button>
+                  <button type="button" data-tile-secondary-size="xl">XL</button>
                 </div>
               </div>
-            </div>
-          </div>
-          <div class="settings-pane" id="settings-background">
-            <div class="cards">
               <div class="card">
                 <h3>Background</h3>
                 <div class="kv"><div class="row"><span class="k">Style</span><span class="v" id="bgStyleLabel">Topography</span></div></div>
@@ -681,6 +820,13 @@
                 <div class="field">
                   <label for="tileAlpha">See-through amount</label>
                   <input id="tileAlpha" type="range" min="0" max="80" step="1" value="28"/>
+                </div>
+              </div>
+              <div class="card">
+                <h3>Value test</h3>
+                <div class="log-status" id="testStatus">Starts moving sample values so the dashboard can be checked without the car.</div>
+                <div class="log-row" style="margin-top:12px;margin-bottom:0">
+                  <button type="button" id="testBtn" onclick="toggleTest()">Start test</button>
                 </div>
               </div>
             </div>
@@ -734,9 +880,6 @@
           <button type="button" data-settings-tab="display" class="on" title="Display" aria-label="Display">
             <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 20h8M12 17v3"/></svg>
           </button>
-          <button type="button" data-settings-tab="background" title="Background" aria-label="Background">
-            <svg viewBox="0 0 24 24"><path d="M4 16c3-6 6-6 8 0s5 6 8 0"/><path d="M4 11c3-6 6-6 8 0s5 6 8 0"/><path d="M4 6c3-6 6-6 8 0s5 6 8 0"/></svg>
-          </button>
           <button type="button" data-settings-tab="network" title="Network" aria-label="Network">
             <svg viewBox="0 0 24 24"><path d="M5 12.5a9.5 9.5 0 0 1 14 0"/><path d="M8.2 15.4a5.5 5.5 0 0 1 7.6 0"/><circle cx="12" cy="19" r="1.2"/></svg>
           </button>
@@ -753,7 +896,12 @@
   </div>
   <div class="range-pop" id="rangePop">
     <div class="card">
-      <h3 id="rangeTitle">Tile</h3>
+      <div class="pop-head">
+        <h3 id="rangeTitle">Tile</h3>
+        <button type="button" class="pop-close" id="rangeCloseX" title="Close" aria-label="Close">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
       <div class="field"><label for="tileName">Name</label><input id="tileName" type="text" maxlength="24" autocomplete="off"/></div>
       <div class="field" id="tileStyleField">
         <label>Tile style</label>
@@ -800,6 +948,7 @@
               <option value="%">%</option>
               <option value="mph">mph</option>
               <option value="mi">mi</option>
+              <option value="Miles">Miles</option>
               <option value="LPM">LPM</option>
               <option value="Nm">Nm</option>
               <option value="Wh/mi">Wh/mi</option>
@@ -829,6 +978,7 @@
           <div class="seg" id="rangeMinMode">
             <button type="button" data-range-mode="min" data-mode="fixed" class="on">Fixed number</button>
             <button type="button" data-range-mode="min" data-mode="signal">Signal</button>
+            <button type="button" data-range-mode="min" data-mode="seen">Min value seen</button>
           </div>
           <input id="rangeMinSignal" type="hidden"/>
           <div class="signal-fields" id="rangeMinSignalFields" hidden>
@@ -842,6 +992,7 @@
           <div class="seg" id="rangeMaxMode">
             <button type="button" data-range-mode="max" data-mode="fixed" class="on">Fixed number</button>
             <button type="button" data-range-mode="max" data-mode="signal">Signal</button>
+            <button type="button" data-range-mode="max" data-mode="seen">Max value seen</button>
           </div>
           <input id="rangeMaxSignal" type="hidden"/>
           <div class="signal-fields" id="rangeMaxSignalFields" hidden>
@@ -946,6 +1097,34 @@ function applyTheme(theme, remember){
   }
   if(typeof applyBackground==='function') applyBackground(false);
 }
+function applyTileSize(size, remember){
+  if(size!=='s' && size!=='m' && size!=='l' && size!=='xl') size='l';
+  document.documentElement.setAttribute('data-tile-size', size);
+  if(remember){
+    try{ localStorage.setItem('canserver-tile-size', size); }catch(e){}
+  }
+  var names={s:'S', m:'M', l:'L', xl:'XL'};
+  var label=document.getElementById('tileSizeLabel');
+  if(label) label.textContent=names[size];
+  var opts=document.querySelectorAll('#tileSizeSeg [data-tile-size]');
+  for(var i=0;i<opts.length;i++){
+    opts[i].classList.toggle('on', opts[i].getAttribute('data-tile-size')===size);
+  }
+}
+function applyTileSecondarySize(size, remember){
+  if(size!=='s' && size!=='m' && size!=='l' && size!=='xl') size='l';
+  document.documentElement.setAttribute('data-tile-secondary-size', size);
+  if(remember){
+    try{ localStorage.setItem('canserver-tile-secondary-size', size); }catch(e){}
+  }
+  var names={s:'S', m:'M', l:'L', xl:'XL'};
+  var label=document.getElementById('tileSecondarySizeLabel');
+  if(label) label.textContent=names[size];
+  var opts=document.querySelectorAll('#tileSecondarySizeSeg [data-tile-secondary-size]');
+  for(var i=0;i<opts.length;i++){
+    opts[i].classList.toggle('on', opts[i].getAttribute('data-tile-secondary-size')===size);
+  }
+}
 function homeTab(){
   if(PAGES.indexOf('drive')>=0) return 'drive';
   return PAGES[0]||'settings';
@@ -969,6 +1148,7 @@ function showTab(tab){
     showPageDots(pageIndexOf(tab));
     hidePageDotsSoon();
   }
+  if(uiBooted && typeof revealNav==='function') revealNav();
   if(tab==='settings'){
     showSettingsTab('display');
     var body=document.querySelector('.settings-body');
@@ -981,9 +1161,10 @@ function showTab(tab){
     renderTiles(tab);
   }else if(uiBooted && editing && tab!=='settings' && PAGES.indexOf(tab)>=0 && typeof enterTileEdit==='function') enterTileEdit();
 }
-var BUILTIN_PAGES=['drive','batt','motors','charge'];
+var BUILTIN_PAGES=['drive','trip','batt','motors','charge'];
 var PAGE_META={
   drive:{name:'Drive', svg:'<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 13l4-4"/></svg>'},
+  trip:{name:'Trip', svg:'<svg viewBox="0 0 24 24"><path d="M5 21V4"/><path d="M5 5h10l-2 4 2 4H5"/></svg>'},
   batt:{name:'Battery', svg:'<svg viewBox="0 0 24 24"><rect x="3" y="7" width="16" height="10" rx="2"/><path d="M19 10h2v4h-2"/></svg>'},
   motors:{name:'Motors', svg:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3"/></svg>'},
   charge:{name:'Charger', svg:'<svg viewBox="0 0 24 24"><path d="M13 2L6 13h5l-1 9 8-12h-5l1-8z"/></svg>'}
@@ -1025,6 +1206,12 @@ function visiblePages(){
   (pageState.hidden||[]).forEach(function(id){ hidden[id]=true; });
   pageState.custom.forEach(function(page){ if(order.indexOf(page.id)<0) order.push(page.id); });
   BUILTIN_PAGES.forEach(function(id){ if(order.indexOf(id)<0) order.push(id); });
+  if(!hidden.trip && (pageState.order||[]).indexOf('trip')<0){
+    var tripAt=order.indexOf('trip');
+    if(tripAt>=0) order.splice(tripAt, 1);
+    var driveAt=order.indexOf('drive');
+    order.splice(driveAt>=0?driveAt+1:0, 0, 'trip');
+  }
   return order.filter(function(id){
     if(hidden[id]) return false;
     return !!PAGE_META[id] || !!customPage(id);
@@ -1178,8 +1365,84 @@ function setTestUi(){
   if(btn) btn.textContent=testOn?'Stop test':'Start test';
   if(status) status.textContent=testOn?'Test is running. Values on the dashboard are sample data.':'Starts moving sample values so the dashboard can be checked without the car.';
 }
+var lastServerOk=false;
+function setConnectionStatus(serverOn, carState){
+  var banner=document.getElementById('svcBanner');
+  var line=document.getElementById('svcLine');
+  var serverEl=document.getElementById('connServer');
+  var settings=document.getElementById('connStatus');
+  var labels={offline:'Not connected', live:'Connected', charging:'Charging', test:'Test'};
+  if(!labels[carState]) carState='offline';
+  lastServerOk=!!serverOn;
+  if(serverEl) serverEl.textContent=serverOn?'Connected':'Not connected';
+  if(settings) settings.textContent=labels[carState];
+  if(line) line.textContent=carState==='test'?'TEST':(serverOn?'CONNECTED TO CANSERVER':'NOT CONNECTED TO CANSERVER');
+  var hideBanner=!!serverOn && carState!=='test';
+  var bannerChanged=banner && banner.hidden!==hideBanner;
+  if(banner) banner.hidden=hideBanner;
+  if(bannerChanged && typeof renderTiles==='function'){
+    var tab=currentTab();
+    if(widgetBoard(tab)) renderTiles(tab);
+  }
+}
+var navHideTimer=0;
+function navLockedOpen(){
+  return document.body.classList.contains('tile-edit') || (typeof widgetDrag!=='undefined' && !!widgetDrag);
+}
+function setNavOpen(open){
+  var rail=document.getElementById('rail');
+  var handle=document.getElementById('navHandle');
+  if(navLockedOpen()) open=true;
+  var changed=document.body.classList.contains('nav-open')!==!!open;
+  document.body.classList.toggle('nav-open', !!open);
+  if(rail) rail.classList.toggle('nav-away', !open);
+  if(handle){
+    handle.setAttribute('aria-expanded', open?'true':'false');
+    handle.setAttribute('aria-label', open?'Hide pages':'Show pages');
+    handle.title=open?'Hide pages':'Show pages';
+  }
+  if(changed && typeof renderTiles==='function' && !(typeof widgetDrag!=='undefined' && widgetDrag)){
+    var tab=currentTab();
+    if(widgetBoard(tab)) renderTiles(tab);
+  }
+}
+function scheduleNavHide(){
+  if(navHideTimer) clearTimeout(navHideTimer);
+  navHideTimer=0;
+  if(navLockedOpen()) return;
+  navHideTimer=setTimeout(function(){
+    navHideTimer=0;
+    if(!navLockedOpen()) setNavOpen(false);
+  }, 3500);
+}
+function revealNav(){
+  setNavOpen(true);
+  scheduleNavHide();
+}
+function toggleNav(){
+  if(document.body.classList.contains('nav-open') && !navLockedOpen()) setNavOpen(false);
+  else revealNav();
+}
+(function bindNavHandle(){
+  var handle=document.getElementById('navHandle');
+  var rail=document.getElementById('rail');
+  if(handle) handle.addEventListener('click', function(ev){
+    ev.preventDefault();
+    ev.stopPropagation();
+    toggleNav();
+  });
+  if(rail){
+    rail.addEventListener('pointerenter', function(){
+      if(document.body.classList.contains('nav-open')) revealNav();
+    });
+    rail.addEventListener('pointerleave', function(){ scheduleNavHide(); });
+    rail.addEventListener('pointerdown', function(){
+      if(document.body.classList.contains('nav-open')) revealNav();
+    });
+  }
+})();
 function clearLiveValues(){
-  ['minBattF','maxBattF','avgBattF','socBig','socPct','effWhMi','packKw','packDischLim','packRegenLim','auxKw','batFlow','ptFlow','batInletF','ptInletF','battSoc','remainKwh','fullKwh','battVolts','battAmps','battPackKw','battMinF','battMaxF','frontKw','rearKw','frontTempF','rearTempF','chgKw','chgV','chgA','chgPackKw','chgTempF','chgSoc','drvOdo','drvRemain','drvFull','drvVolts','drvAmps','drvBuffer','drvFrontKw','drvRearKw','drvFrontTemp','drvRearTemp','drvFrontLim','drvRearLim','drvTorque','drvCool','drvHeat','drvChgKw','drvChgV','drvChgA','drvCabinF','drvHum'].forEach(function(id){ set(id,'—'); });
+  ['minBattF','maxBattF','avgBattF','socBig','socPct','effWhMi','packKw','packDischLim','packRegenLim','auxKw','batFlow','ptFlow','batInletF','ptInletF','battSoc','remainKwh','fullKwh','battVolts','battAmps','battPackKw','battMinF','battMaxF','frontKw','rearKw','frontTempF','rearTempF','chgKw','chgV','chgA','chgPackKw','chgTempF','chgSoc','drvOdo','drvRemain','drvFull','drvVolts','drvAmps','drvBuffer','drvFrontKw','drvRearKw','drvFrontTemp','drvRearTemp','drvFrontLim','drvRearLim','drvTorque','drvCool','drvHeat','drvChgKw','drvChgV','drvChgA','drvCabinF','drvHum','tripMiles','tripKwh','tripEff','tripOdo'].forEach(function(id){ set(id,'—'); });
   if(typeof customWidgets!=='undefined') customWidgets.forEach(function(w){ set('cw-'+w.id, '—'); });
   if(typeof applyTileSignals==='function') applyTileSignals(null, false);
   paintFills(null, false);
@@ -1187,14 +1450,28 @@ function clearLiveValues(){
 function toggleTest(){
   testOn=!testOn;
   tickGen++;
+  if(testOn) setConnectionStatus(lastServerOk, 'test');
+  else setConnectionStatus(lastServerOk, lastLive?'live':'offline');
   if(testDriveTimer){ clearTimeout(testDriveTimer); testDriveTimer=0; }
   if(testOn){
+    tripBeforeTest={startOdo:tripState.startOdo, energyKwh:tripState.energyKwh};
+    tripState.startOdo=null;
+    tripState.energyKwh=0;
+    tripState.lastMs=0;
     testStarted=Date.now();
     testDriveTimer=setTimeout(function(){
       testDriveTimer=0;
       if(testOn) showTab(homeTab());
     }, 500);
-  }else clearLiveValues();
+  }else{
+    if(tripBeforeTest){
+      tripState.startOdo=tripBeforeTest.startOdo;
+      tripState.energyKwh=tripBeforeTest.energyKwh;
+      tripBeforeTest=null;
+    }
+    tripState.lastMs=0;
+    clearLiveValues();
+  }
   setTestUi();
   tick();
 }
@@ -1277,7 +1554,7 @@ function applyBackground(remember){
   if(remember) saveBackground();
 }
 function showSettingsTab(name){
-  var allowed={display:1,background:1,network:1,system:1};
+  var allowed={display:1,network:1,system:1};
   if(!allowed[name]) name='display';
   var btns=document.querySelectorAll('#settingsSeg [data-settings-tab]');
   for(var s=0;s<btns.length;s++){
@@ -1288,7 +1565,7 @@ function showSettingsTab(name){
     panes[j].classList.toggle('on', panes[j].id==='settings-'+name);
   }
   var hint=document.getElementById('settingsHint');
-  if(hint) hint.textContent=name==='network'?'Network':(name==='system'?'System':(name==='background'?'Background':'Display'));
+  if(hint) hint.textContent=name==='network'?'Network':(name==='system'?'System':'Display');
   try{ sessionStorage.setItem('canserver-settings-tab', name); }catch(e){}
   if(name==='network') refreshWifi();
 }
@@ -1365,6 +1642,22 @@ async function forgetHomeWifi(){
   }catch(e){}
   applyTheme(t, false);
 })();
+(function initTileSize(){
+  var size='l';
+  try{
+    var saved=localStorage.getItem('canserver-tile-size');
+    if(saved==='s' || saved==='m' || saved==='l' || saved==='xl') size=saved;
+  }catch(e){}
+  applyTileSize(size, false);
+})();
+(function initTileSecondarySize(){
+  var size='l';
+  try{
+    var saved=localStorage.getItem('canserver-tile-secondary-size');
+    if(saved==='s' || saved==='m' || saved==='l' || saved==='xl') size=saved;
+  }catch(e){}
+  applyTileSecondarySize(size, false);
+})();
 restorePages();
 (function initTabs(){
   var rail=document.getElementById('rail');
@@ -1428,12 +1721,26 @@ restorePages();
   });
   showTab(homeTab());
   uiBooted=true;
+  setConnectionStatus(false, 'offline');
+  revealNav();
 })();
 document.getElementById('themeSeg').addEventListener('click', function(e){
   var t=e.target;
   while(t && t!==this && !(t.getAttribute && t.getAttribute('data-theme-opt'))) t=t.parentNode;
   if(!t || t===this) return;
   applyTheme(t.getAttribute('data-theme-opt'), true);
+});
+document.getElementById('tileSizeSeg').addEventListener('click', function(e){
+  var t=e.target;
+  while(t && t!==this && !(t.getAttribute && t.getAttribute('data-tile-size'))) t=t.parentNode;
+  if(!t || t===this) return;
+  applyTileSize(t.getAttribute('data-tile-size'), true);
+});
+document.getElementById('tileSecondarySizeSeg').addEventListener('click', function(e){
+  var t=e.target;
+  while(t && t!==this && !(t.getAttribute && t.getAttribute('data-tile-secondary-size'))) t=t.parentNode;
+  if(!t || t===this) return;
+  applyTileSecondarySize(t.getAttribute('data-tile-secondary-size'), true);
 });
 document.getElementById('settingsSeg').addEventListener('click', function(e){
   var t=e.target;
@@ -1493,7 +1800,7 @@ async function tick(){
       refreshFails++;
       if(refreshFails>=4){
         clearLiveValues();
-        set('svcLine','NOT CONNECTED TO CAR');
+        setConnectionStatus(false, 'offline');
       }
       return;
     }finally{
@@ -1508,9 +1815,14 @@ async function tick(){
   var rear=+d.rearPower||0;
   var auxKw=packKw-(front+rear);
   var charging=(+d.chargeLinePower||0)>0.3;
-  if(testOn) set('svcLine','TEST');
-  else if(!live) set('svcLine','NOT CONNECTED TO CAR');
-  else set('svcLine', charging?'CHARGING':'CONNECTED TO CAR');
+  if(testOn) setConnectionStatus(lastServerOk, 'test');
+  else setConnectionStatus(true, !live?'offline':(charging?'charging':'live'));
+  updateTrip(d, live);
+  set('tripMiles', live?n(METRICS.tripMiles.read(d),2):'—');
+  set('tripKwh', live?n(tripState.energyKwh,2):'—');
+  var tripEffNow=live?METRICS.tripEff.read(d):null;
+  set('tripEff', tripEffNow==null?'—':n(tripEffNow,0));
+  set('tripOdo', live?n(odometerMiles(d),2):'—');
 
   set('minBattF', live?fdeg(d.minBattTemp):'—');
   set('maxBattF', live?fdeg(d.maxBattTemp):'—');
@@ -1842,6 +2154,25 @@ async function tick(){
     if(Date.now()-lastTouch<700) return;
     end(e.clientX, e.clientY, e.target);
   });
+  var wheelAcc=0, wheelLock=0, wheelTimer=0;
+  document.addEventListener('wheel', function(e){
+    if(rangeOpen() || document.body.classList.contains('tile-edit')) return;
+    if(currentTab()==='settings' || PAGES.indexOf(currentTab())<0) return;
+    if(Math.abs(e.deltaX)>Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    if(settling || paging || tracking || Date.now()<wheelLock) return;
+    var dy=e.deltaY;
+    if(e.deltaMode===1) dy*=16;
+    else if(e.deltaMode===2) dy*=content.clientHeight||1;
+    wheelAcc+=dy;
+    if(wheelTimer) clearTimeout(wheelTimer);
+    wheelTimer=setTimeout(function(){ wheelAcc=0; wheelTimer=0; }, 180);
+    if(Math.abs(wheelAcc)<40) return;
+    var dir=wheelAcc>0?1:-1;
+    wheelAcc=0;
+    wheelLock=Date.now()+480;
+    pageBy(dir);
+  }, {passive:false});
 })();
 var lastDash=null;
 var lastLive=false;
@@ -1884,7 +2215,20 @@ var METRICS={
   battAvg:{label:'Battery temp', unit:'°F', min:20, max:140, read:function(d){ return (((+d.minBattTemp||0)+(+d.maxBattTemp||0))/2)*9/5+32; }, given:tempTargets},
   speed:{label:'Speed', unit:'mph', min:0, max:120, read:function(d){ return (+d.UIspeed||0)*0.621371; }},
   humidity:{label:'Cabin humidity', unit:'%', min:0, max:100, read:function(d){ return +d.cabin_humidity||0; }},
-  odometer:{label:'Odometer', unit:'mi', min:0, max:200000, read:function(d){ return (+d.odometer||0)*0.621371; }},
+  odometer:{label:'Odometer', unit:'mi', min:0, max:200000, read:function(d){ return odometerMiles(d)||0; }},
+  tripStartOdo:{label:'Trip start', unit:'mi', min:0, max:200000, read:function(d){ return tripStartMiles(d)||0; }},
+  tripEnergy:{label:'Trip energy', unit:'kWh', min:-20, max:100, read:function(){ return tripState.energyKwh||0; }},
+  tripMiles:{label:'Trip distance', unit:'Miles', min:0, max:500, read:function(d){
+    var miles=odometerMiles(d), start=tripStartMiles(d);
+    if(miles==null || start==null) return 0;
+    return miles-start;
+  }},
+  tripKwh:{label:'Trip energy', unit:'kWh', min:-20, max:100, read:function(){ return tripState.energyKwh||0; }},
+  tripEff:{label:'Trip efficiency', unit:'Wh/mi', min:0, max:600, read:function(d){
+    var miles=METRICS.tripMiles.read(d);
+    if(!(miles>0.01)) return null;
+    return tripState.energyKwh*1000/miles;
+  }},
   buffer:{label:'Energy buffer', unit:'kWh', min:0, max:20, read:function(d){ return +d.energyBuffer||0; }},
   expected:{label:'Expected remaining', unit:'kWh', min:0, max:100, read:function(d){ return +d.expectedEnergyRemaining||0; }, given:function(d){
     var full=+d.nominalFullPackEnergy||0;
@@ -1939,6 +2283,8 @@ var RANGE_SIGNALS=[
   {id:'cabin', dbc:'VCRIGHT_hvacCabinTempEst'},
   {id:'humidity', dbc:'VCRIGHT_thsHumidity'},
   {id:'odometer', dbc:'DI_odometer'},
+  {id:'tripStartOdo', dbc:'TripStartOdometer'},
+  {id:'tripEnergy', dbc:'TripEnergyKwh'},
   {id:'efficiency', dbc:'Efficiency'},
   {id:'auxKw', dbc:'Aux power'}
 ];
@@ -1977,17 +2323,32 @@ function renderRangeSignalPick(kind, query){
   });
   host.innerHTML=html||'<div class="sig-note">No matching signals</div>';
 }
+var sessionSeen={};
+function noteSessionSeen(id, value){
+  if(!id || value==null || !isFinite(value)) return;
+  var seen=sessionSeen[id];
+  if(!seen) sessionSeen[id]={min:value, max:value};
+  else{
+    if(value<seen.min) seen.min=value;
+    if(value>seen.max) seen.max=value;
+  }
+}
+function rangeModeOn(kind){
+  var btn=document.querySelector((kind==='min'?'#rangeMinMode':'#rangeMaxMode')+' [data-mode].on');
+  return btn?btn.getAttribute('data-mode'):'fixed';
+}
 function setRangeMode(kind, mode){
+  if(mode!=='signal' && mode!=='seen') mode='fixed';
   var signal=mode==='signal';
   var ids=rangePickIds(kind);
   var fields=document.getElementById(ids.fields);
   var input=document.getElementById(kind==='min'?'rangeMin':'rangeMax');
   var modeHost=document.getElementById(kind==='min'?'rangeMinMode':'rangeMaxMode');
   if(fields) fields.hidden=!signal;
-  if(input) input.readOnly=signal;
+  if(input) input.readOnly=signal || mode==='seen';
   if(modeHost){
     var btns=modeHost.querySelectorAll('[data-range-mode]');
-    for(var i=0;i<btns.length;i++) btns[i].classList.toggle('on', btns[i].getAttribute('data-mode')===(signal?'signal':'fixed'));
+    for(var i=0;i<btns.length;i++) btns[i].classList.toggle('on', btns[i].getAttribute('data-mode')===mode);
   }
   if(!signal){
     var hidden=document.getElementById(ids.hidden);
@@ -1996,14 +2357,14 @@ function setRangeMode(kind, mode){
     renderRangeSignalPick(kind, (document.getElementById(ids.search)||{}).value||'');
   }
 }
-function fillRangeSignalSelect(kind, chosen){
+function fillRangeSignalSelect(kind, chosen, seen){
   var ids=rangePickIds(kind);
   var hidden=document.getElementById(ids.hidden);
   var search=document.getElementById(ids.search);
   if(hidden) hidden.value=chosen||'';
   if(search) search.value='';
   if(kind==='main' || kind==='secondary' || kind==='calcInsert') renderRangeSignalPick(kind, '');
-  else setRangeMode(kind, chosen?'signal':'fixed');
+  else setRangeMode(kind, seen?'seen':(chosen?'signal':'fixed'));
 }
 function readRangeSignal(id, d, live){
   var metric=METRICS[id];
@@ -2015,6 +2376,57 @@ function whPerMi(d){
   var mph=(+d.UIspeed||0)*0.621371;
   if(!(mph>=1)) return null;
   return -(+d.battPower||0)/mph;
+}
+var tripState={startOdo:null, energyKwh:0, lastMs:0};
+var tripBeforeTest=null;
+try{
+  var savedTrip=JSON.parse(localStorage.getItem('canserver-trip')||'null');
+  if(savedTrip){
+    if(savedTrip.startOdo!=null && isFinite(+savedTrip.startOdo)) tripState.startOdo=+savedTrip.startOdo;
+    if(isFinite(+savedTrip.energyKwh)) tripState.energyKwh=+savedTrip.energyKwh;
+  }
+}catch(e){}
+function saveTrip(){
+  if(testOn) return;
+  try{ localStorage.setItem('canserver-trip', JSON.stringify({startOdo:tripState.startOdo, energyKwh:tripState.energyKwh})); }catch(e){}
+}
+function odometerMiles(d){
+  var miles=(+d.odometer||0)*0.621371;
+  return isFinite(miles)?miles:null;
+}
+function tripStartMiles(d){
+  if(tripState.startOdo!=null && isFinite(tripState.startOdo)) return tripState.startOdo;
+  return odometerMiles(d);
+}
+function updateTrip(d, live){
+  if(!live || !d){
+    tripState.lastMs=0;
+    return;
+  }
+  var now=Date.now();
+  var miles=odometerMiles(d);
+  if(tripState.startOdo==null && miles!=null && miles>0){
+    tripState.startOdo=miles;
+    saveTrip();
+  }
+  var powerW=(+d.battVolts||0)*(+d.battAmps||0);
+  if(testOn) powerW=-powerW;
+  if(tripState.lastMs){
+    var hours=(now-tripState.lastMs)/3600000;
+    if(hours>0 && hours<0.02 && isFinite(powerW)) tripState.energyKwh+=powerW/1000*hours;
+  }
+  tripState.lastMs=now;
+  if(!testOn && now-(tripState.savedAt||0)>2000){
+    tripState.savedAt=now;
+    saveTrip();
+  }
+}
+function resetTrip(d){
+  var miles=d?odometerMiles(d):null;
+  tripState.startOdo=(miles!=null && miles>0)?miles:null;
+  tripState.energyKwh=0;
+  tripState.lastMs=Date.now();
+  saveTrip();
 }
 function tempTargets(d){
   if(d.batteryHeatTarget==null || d.batteryCoolTarget==null) return null;
@@ -2303,6 +2715,8 @@ function formatSiNumber(value){
 }
 function formatCalcDisplay(value, unit){
   if(value==null || !isFinite(value)) return {text:'—', unit:unit||''};
+  if(unit==='mi' || unit==='Miles') return {text:n(value,2), unit:unit};
+  if(unit==='Wh/mi') return {text:n(value,0), unit:unit};
   var family=CALC_SI[unit];
   if(!family) return {text:formatCalcValue(value), unit:unit||''};
   var base=value*family.toBase;
@@ -2378,12 +2792,21 @@ function rangeFor(id, d, live, spec){
       source='signal';
     }
   }
+  var seen=sessionSeen[id];
+  if(custom && custom.minSeen && seen){
+    min=seen.min;
+    source='seen';
+  }
+  if(custom && custom.maxSeen && seen){
+    max=seen.max;
+    source='seen';
+  }
   if(!(max>min)){
     if(given){ min=given.min; max=given.max; source='given'; }
     else if(calc){ var reset=calcDefaultRange(spec); min=reset.min; max=reset.max; source='default'; }
     else { min=metric.min; max=metric.max; source='default'; }
   }
-  return {min:min, max:max, source:source, minSignal:custom&&custom.minSignal||'', maxSignal:custom&&custom.maxSignal||''};
+  return {min:min, max:max, source:source, minSignal:custom&&custom.minSignal||'', maxSignal:custom&&custom.maxSignal||'', minSeen:!!(custom&&custom.minSeen), maxSeen:!!(custom&&custom.maxSeen)};
 }
 function saveRanges(){
   try{ localStorage.setItem('canserver-ranges', JSON.stringify(customRanges)); }catch(e){}
@@ -2409,7 +2832,7 @@ function paintFills(d, live){
       host.classList.remove('low', 'wet');
       continue;
     }
-    var range=id==='calc'?rangeFor(calcRangeId(host), d, live, spec):rangeFor(id, d, live);
+    var rangeId=id==='calc'?calcRangeId(host):id;
     var value=id==='calc'?evalCalc(spec, d, live):metric.read(d);
     if(value==null || !isFinite(value)){
       fill.style.height='0';
@@ -2417,6 +2840,8 @@ function paintFills(d, live){
       host.classList.remove('low', 'wet');
       continue;
     }
+    noteSessionSeen(rangeId, value);
+    var range=rangeFor(rangeId, d, live, spec);
     if(host.classList.contains('pack-power') && id==='packKw'){
       var meter=host.querySelector(':scope > .meter');
       if(!meter){
@@ -2454,6 +2879,7 @@ function paintFills(d, live){
     host.classList.toggle('wet', pct>0);
     fill.style.height=pct+'%';
   }
+  if(document.getElementById('rangePop').classList.contains('on')) previewRangeSignals();
 }
 var editingMetric='';
 var TILE_INFO={
@@ -2531,12 +2957,35 @@ var TILE_INFO={
   ]},
   chargeA:{label:'Charge current', unit:'A', signals:[
     {id:'0x264', name:'ChargeLineCurrent264', detail:'14|9, 0.1 A'}
+  ]},
+  tripMiles:{label:'Trip distance', unit:'Miles', note:'Miles this trip are DI_odometer minus the odometer saved at the last reset.', signals:[
+    {id:'0x3B6', name:'DI_odometer', detail:'0|32, 0.001 km'},
+    {id:'trip', name:'TripStartOdometer', detail:'odometer miles saved by Reset trip'}
+  ]},
+  tripKwh:{label:'Energy', unit:'kWh', note:'Energy this trip integrates BattVoltage132 times SmoothBattCurrent132, the same way the OLED trip page did.', signals:[
+    {id:'0x132', name:'BattVoltage132', detail:'0|16, 0.01 V'},
+    {id:'0x132', name:'SmoothBattCurrent132', detail:'16|16 signed, -0.1 A'},
+    {id:'trip', name:'TripEnergyKwh', detail:'kWh added from pack power since Reset trip'}
+  ]},
+  tripEff:{label:'Efficiency', unit:'Wh/mi', note:'Average Wh/mi this trip is trip energy divided by trip miles.', signals:[
+    {id:'trip', name:'TripEnergyKwh', detail:'kWh added from pack power since Reset trip'},
+    {id:'0x3B6', name:'DI_odometer', detail:'0|32, 0.001 km'},
+    {id:'trip', name:'TripStartOdometer', detail:'odometer miles saved by Reset trip'}
+  ]},
+  odometer:{label:'Odometer', unit:'mi', signals:[
+    {id:'0x3B6', name:'DI_odometer', detail:'0|32, 0.001 km'}
   ]}
 };
 function tileCanRange(id){
   return !!METRICS[id];
 }
 function rangeHintText(id, range){
+  if(range.source==='seen' && (range.minSeen || range.maxSeen)){
+    var seenBits=[];
+    if(range.minSeen) seenBits.push('minimum is the lowest value seen this session');
+    if(range.maxSeen) seenBits.push('maximum is the highest value seen this session');
+    return 'Fill '+seenBits.join(', and ')+'.';
+  }
   if(range.source==='seen') return 'Fill runs from 0 to the highest Wh/mi this tile has seen.';
   if(range.source==='signal'){
     var bits=[];
@@ -2571,6 +3020,26 @@ try{ tileSecondary=JSON.parse(localStorage.getItem('canserver-tile-secondary')||
 var NATIVE_SECONDARY={batFlow:'batInlet', ptFlow:'ptInlet', front:'frontTemp', rear:'rearTemp', charge:'packKw'};
 var editingTile=null;
 var rangeEditBaseline=null;
+function seedTripTiles(){
+  var specs={
+    'trip:tripMiles':{eq:'DI_odometer - TripStartOdometer', unit:'Miles'},
+    'trip:tripKwh':{eq:'TripEnergyKwh', unit:'kWh'},
+    'trip:tripEff':{eq:'(TripEnergyKwh * 1000) / (DI_odometer - TripStartOdometer)', unit:'Wh/mi'}
+  };
+  var signalsChanged=false, infoChanged=false;
+  Object.keys(specs).forEach(function(key){
+    if(!tileSignals[key]){ tileSignals[key]=specs[key]; signalsChanged=true; }
+    if(!Object.prototype.hasOwnProperty.call(tileInfo, key)){ tileInfo[key]=true; infoChanged=true; }
+  });
+  var tripMilesSpec=tileSignals['trip:tripMiles'];
+  if(tripMilesSpec && tripMilesSpec.eq==='DI_odometer - TripStartOdometer' && tripMilesSpec.unit==='mi'){
+    tripMilesSpec.unit='Miles';
+    signalsChanged=true;
+  }
+  if(!Object.prototype.hasOwnProperty.call(tileInfo, 'trip:odometer')){ tileInfo['trip:odometer']=true; infoChanged=true; }
+  if(signalsChanged) saveTileSignals();
+  if(infoChanged) saveTileInfo();
+}
 function saveTileSignals(){
   try{ localStorage.setItem('canserver-tile-signals', JSON.stringify(tileSignals)); }catch(e){}
 }
@@ -3044,8 +3513,8 @@ function refreshCalcRangeFields(){
   var rangeId=editingRangeId();
   var range=rangeFor(rangeId, lastDash, lastLive, spec);
   var custom=customRanges[rangeId]||{};
-  fillRangeSignalSelect('min', custom.minSignal||'');
-  fillRangeSignalSelect('max', custom.maxSignal||'');
+  fillRangeSignalSelect('min', custom.minSignal||'', custom.minSeen);
+  fillRangeSignalSelect('max', custom.maxSignal||'', custom.maxSeen);
   document.getElementById('rangeHint').textContent=rangeHintText('calc', range);
   document.getElementById('rangeMin').value=String(Math.round(range.min*10)/10);
   document.getElementById('rangeMax').value=String(Math.round(range.max*10)/10);
@@ -3098,8 +3567,8 @@ function openRange(id, host){
     var rangeId=id==='calc'?calcRangeId(host):id;
     var range=rangeFor(rangeId, lastDash, lastLive, spec);
     var custom=customRanges[rangeId]||{};
-    fillRangeSignalSelect('min', custom.minSignal||'');
-    fillRangeSignalSelect('max', custom.maxSignal||'');
+    fillRangeSignalSelect('min', custom.minSignal||'', custom.minSeen);
+    fillRangeSignalSelect('max', custom.maxSignal||'', custom.maxSeen);
     document.getElementById('rangeHint').textContent=rangeHintText(id, range);
     document.getElementById('rangeMin').value=String(Math.round(range.min*10)/10);
     document.getElementById('rangeMax').value=String(Math.round(range.max*10)/10);
@@ -3112,7 +3581,9 @@ function captureRangeBaseline(){
     min:document.getElementById('rangeMin').value,
     max:document.getElementById('rangeMax').value,
     minSignal:document.getElementById('rangeMinSignal').value||'',
-    maxSignal:document.getElementById('rangeMaxSignal').value||''
+    maxSignal:document.getElementById('rangeMaxSignal').value||'',
+    minSeen:rangeModeOn('min')==='seen',
+    maxSeen:rangeModeOn('max')==='seen'
   };
 }
 function closeRange(){
@@ -3134,23 +3605,33 @@ document.getElementById('rangePop').addEventListener('click', function(ev){
   if(ev.target===this) closeRange();
 });
 document.getElementById('rangeClose').addEventListener('click', closeRange);
+document.getElementById('rangeCloseX').addEventListener('click', closeRange);
 function previewRangeSignals(){
   if(!editingMetric || !tileCanRange(editingMetric)) return;
   var rangeId=editingRangeId();
-  var minSignal=document.querySelector('#rangeMinMode [data-mode="signal"].on') ? document.getElementById('rangeMinSignal').value : '';
-  var maxSignal=document.querySelector('#rangeMaxMode [data-mode="signal"].on') ? document.getElementById('rangeMaxSignal').value : '';
+  var minSignal=rangeModeOn('min')==='signal' ? document.getElementById('rangeMinSignal').value : '';
+  var maxSignal=rangeModeOn('max')==='signal' ? document.getElementById('rangeMaxSignal').value : '';
+  var minSeen=rangeModeOn('min')==='seen';
+  var maxSeen=rangeModeOn('max')==='seen';
+  var seen=sessionSeen[rangeId];
   if(minSignal){
     var minLive=readRangeSignal(minSignal, lastDash, lastLive);
     if(minLive!=null) document.getElementById('rangeMin').value=String(Math.round(((editingMetric==='packKw'&&minLive>0)?-minLive:minLive)*10)/10);
+  }else if(minSeen && seen){
+    document.getElementById('rangeMin').value=String(Math.round(seen.min*10)/10);
   }
   if(maxSignal){
     var maxLive=readRangeSignal(maxSignal, lastDash, lastLive);
     if(maxLive!=null) document.getElementById('rangeMax').value=String(Math.round(maxLive*10)/10);
+  }else if(maxSeen && seen){
+    document.getElementById('rangeMax').value=String(Math.round(seen.max*10)/10);
   }
   document.getElementById('rangeHint').textContent=rangeHintText(editingMetric, {
-    source:(minSignal||maxSignal)?'signal':'custom',
+    source:(minSeen||maxSeen)?'seen':((minSignal||maxSignal)?'signal':'custom'),
     minSignal:minSignal,
-    maxSignal:maxSignal
+    maxSignal:maxSignal,
+    minSeen:minSeen,
+    maxSeen:maxSeen
   });
 }
 document.getElementById('tileSignalSearch').addEventListener('input', function(){
@@ -3175,7 +3656,7 @@ document.getElementById('tileCalcEq').addEventListener('keydown', function(ev){
   var open=host && !host.hidden;
   if(ev.key==='ArrowDown' && open){ ev.preventDefault(); moveCalcSuggest(1); return; }
   if(ev.key==='ArrowUp' && open){ ev.preventDefault(); moveCalcSuggest(-1); return; }
-  if(ev.key==='Enter' && open){ ev.preventDefault(); acceptCalcSuggest(); return; }
+  if(ev.key==='Enter' && open){ ev.preventDefault(); ev.stopPropagation(); acceptCalcSuggest(); return; }
   if(ev.key==='Escape' && open){ ev.preventDefault(); hideCalcSuggest(); return; }
 });
 document.getElementById('tileCalcSuggest').addEventListener('mousedown', function(ev){
@@ -3252,8 +3733,8 @@ document.getElementById('rangePop').addEventListener('click', function(ev){
       document.getElementById('rangeFields').hidden=!!document.querySelector('#tileStyleMode [data-tile-style="info"].on');
       var range=rangeFor(editingMetric, lastDash, lastLive);
       var custom=customRanges[editingMetric]||{};
-      fillRangeSignalSelect('min', custom.minSignal||'');
-      fillRangeSignalSelect('max', custom.maxSignal||'');
+      fillRangeSignalSelect('min', custom.minSignal||'', custom.minSeen);
+      fillRangeSignalSelect('max', custom.maxSignal||'', custom.maxSeen);
       document.getElementById('rangeHint').textContent=rangeHintText(editingMetric, range);
       document.getElementById('rangeMin').value=String(Math.round(range.min*10)/10);
       document.getElementById('rangeMax').value=String(Math.round(range.max*10)/10);
@@ -3287,7 +3768,7 @@ function saveTileMainSignal(){
   applyTileSignals(lastDash, lastLive);
   return true;
 }
-document.getElementById('rangeSave').addEventListener('click', function(){
+function saveTileOptions(){
   saveTileName(document.getElementById('tileName').value);
   if(saveTileMainSignal()===false) return;
   if(saveTileSecondaryChoice()===false) return;
@@ -3296,28 +3777,40 @@ document.getElementById('rangeSave').addEventListener('click', function(){
   if(tileCanRange(editingMetric) && !document.querySelector('#tileStyleMode [data-tile-style="info"].on')){
     var min=+document.getElementById('rangeMin').value;
     var max=+document.getElementById('rangeMax').value;
-    var minSignal=document.querySelector('#rangeMinMode [data-mode="signal"].on') ? document.getElementById('rangeMinSignal').value : '';
-    var maxSignal=document.querySelector('#rangeMaxMode [data-mode="signal"].on') ? document.getElementById('rangeMaxSignal').value : '';
+    var minSignal=rangeModeOn('min')==='signal' ? document.getElementById('rangeMinSignal').value : '';
+    var maxSignal=rangeModeOn('max')==='signal' ? document.getElementById('rangeMaxSignal').value : '';
+    var minSeen=rangeModeOn('min')==='seen';
+    var maxSeen=rangeModeOn('max')==='seen';
     var rangeId=editingRangeId();
-    if(document.querySelector('#rangeMinMode [data-mode="signal"].on') && !minSignal){ alert('Choose a minimum signal'); return; }
-    if(document.querySelector('#rangeMaxMode [data-mode="signal"].on') && !maxSignal){ alert('Choose a maximum signal'); return; }
+    if(rangeModeOn('min')==='signal' && !minSignal){ alert('Choose a minimum signal'); return; }
+    if(rangeModeOn('max')==='signal' && !maxSignal){ alert('Choose a maximum signal'); return; }
     if(!editingMetric){ alert('Maximum must be above minimum'); return; }
-    if((!minSignal && !maxSignal) && (!isFinite(min) || !isFinite(max) || max<=min)){ alert('Maximum must be above minimum'); return; }
+    if((!minSignal && !maxSignal && !minSeen && !maxSeen) && (!isFinite(min) || !isFinite(max) || max<=min)){ alert('Maximum must be above minimum'); return; }
     if(!isFinite(min) || !isFinite(max) || max<=min){
       var fallback=rangeFor(rangeId, lastDash, lastLive, readCalcForm());
       if(!isFinite(min)) min=fallback.min;
       if(!isFinite(max) || max<=min) max=fallback.max>min?fallback.max:min+1;
     }
-    var rangeChanged=!rangeEditBaseline || rangeEditBaseline.min!==String(document.getElementById('rangeMin').value) || rangeEditBaseline.max!==String(document.getElementById('rangeMax').value) || rangeEditBaseline.minSignal!==minSignal || rangeEditBaseline.maxSignal!==maxSignal;
+    var rangeChanged=!rangeEditBaseline || rangeEditBaseline.min!==String(document.getElementById('rangeMin').value) || rangeEditBaseline.max!==String(document.getElementById('rangeMax').value) || rangeEditBaseline.minSignal!==minSignal || rangeEditBaseline.maxSignal!==maxSignal || !!rangeEditBaseline.minSeen!==minSeen || !!rangeEditBaseline.maxSeen!==maxSeen;
     if(rangeChanged || customRanges[rangeId]){
       customRanges[rangeId]={min:min, max:max};
       if(minSignal) customRanges[rangeId].minSignal=minSignal;
       if(maxSignal) customRanges[rangeId].maxSignal=maxSignal;
+      if(minSeen) customRanges[rangeId].minSeen=true;
+      if(maxSeen) customRanges[rangeId].maxSeen=true;
       saveRanges();
       paintFills(lastDash, lastLive);
     }
   }
   closeRange();
+}
+document.getElementById('rangeSave').addEventListener('click', saveTileOptions);
+document.getElementById('rangePop').addEventListener('keydown', function(ev){
+  if(ev.key!=='Enter' || ev.shiftKey || ev.isComposing) return;
+  var tag=(ev.target && ev.target.tagName) ? ev.target.tagName : '';
+  if(tag==='BUTTON' || tag==='SELECT') return;
+  ev.preventDefault();
+  saveTileOptions();
 });
 document.getElementById('rangeReset').addEventListener('click', function(){
   if(editingTile){
@@ -3341,14 +3834,17 @@ document.getElementById('rangeReset').addEventListener('click', function(){
   paintFills(lastDash, lastLive);
   closeRange();
 });
-var WIDGET_BOARDS={drive:'#pane-drive .driveboard', batt:'#pane-batt .stage', motors:'#pane-motors .motors', charge:'#pane-charge .stage'};
+var WIDGET_BOARDS={drive:'#pane-drive .driveboard', trip:'#pane-trip .driveboard', batt:'#pane-batt .stage', motors:'#pane-motors .motors', charge:'#pane-charge .stage'};
 // Default arrangement per page as [id, width, height] in grid cells, keyed by column count.
 var DRIVE_TILES_2=[['efficiency',2,2],['soc'],['pack'],['front'],['rear'],['battTemp',2,1],['batFlow'],['ptFlow']];
 var DRIVE_TILES_4=[['efficiency',2,2],['soc'],['pack'],['front'],['rear'],['battTemp',2,2],['batFlow',2,1],['ptFlow',2,1]];
 var CHARGE_TILES_2=[['charge',2,4],['chargeV'],['chargeA'],['chargeTemp'],['chargeSoc']];
 var CHARGE_TILES_4=[['charge',2,4],['chargeV',2,1],['chargeA',2,1],['chargeTemp',1,2],['chargeSoc',1,2]];
+var TRIP_TILES_2=[['tripMiles',2,2],['tripKwh',1,2],['tripEff',1,2],['odometer',2,2]];
+var TRIP_TILES_4=[['tripMiles',2,2],['tripKwh',2,2],['tripEff',2,2],['odometer',2,2]];
 var WIDGET_DEFAULTS={
   drive:{2:DRIVE_TILES_2, 4:DRIVE_TILES_4},
+  trip:{2:TRIP_TILES_2, 4:TRIP_TILES_4},
   batt:{2:[['soc',2,2],['remain'],['full'],['volts'],['amps'],['battMin'],['battMax'],['pack',2,1]],
         4:[['soc',2,2],['remain'],['full'],['volts'],['amps'],['pack',2,2],['battMin',1,2],['battMax',1,2]]},
   charge:{2:CHARGE_TILES_2, 4:CHARGE_TILES_4}
@@ -3358,7 +3854,7 @@ try{ widgetState=JSON.parse(localStorage.getItem('canserver-widgets')||'{}')||{}
 var customWidgets=[];
 try{ customWidgets=JSON.parse(localStorage.getItem('canserver-custom-widgets')||'[]')||[]; }catch(e){ customWidgets=[]; }
 var liveTiles={}, liveCols={}, liveRows={};
-var WIDGET_CHOICES=['speed','efficiency','soc','remain','full','expected','buffer','volts','amps','packKw','auxKw','frontKw','rearKw','frontTemp','rearTemp','torque','frontLimit','rearLimit','minBatt','maxBatt','battAvg','battTempPct','batFlow','ptFlow','batInlet','ptInlet','coolTarget','heatTarget','chargeKw','chargeV','chargeA','cabin','humidity','odometer'];
+var WIDGET_CHOICES=['speed','efficiency','soc','remain','full','expected','buffer','volts','amps','packKw','auxKw','frontKw','rearKw','frontTemp','rearTemp','torque','frontLimit','rearLimit','minBatt','maxBatt','battAvg','battTempPct','batFlow','ptFlow','batInlet','ptInlet','coolTarget','heatTarget','chargeKw','chargeV','chargeA','cabin','humidity','odometer','tripMiles','tripKwh','tripEff'];
 function saveCustomWidgets(){
   try{ localStorage.setItem('canserver-custom-widgets', JSON.stringify(customWidgets)); }catch(e){}
 }
@@ -3368,6 +3864,8 @@ function customWidgetsFor(page){
 function formatMetricValue(id, value){
   var metric=METRICS[id];
   if(!metric || value==null || Number.isNaN(+value)) return '—';
+  if(id==='odometer' || id==='tripMiles' || metric.unit==='mi' || metric.unit==='Miles') return n(value,2);
+  if(id==='tripEff' || metric.unit==='Wh/mi') return n(value,0);
   if(metric.unit==='kW' || metric.unit==='kWh') return n(value,1);
   if(metric.unit==='LPM') return n(value,0);
   return n(value,0);
@@ -3692,6 +4190,7 @@ function saveTiles(page){
   try{ localStorage.setItem('canserver-widgets', JSON.stringify(widgetState)); }catch(e){}
 }
 function persistLayouts(){
+  saveTrip();
   Object.keys(liveTiles).forEach(function(page){
     if(!liveTiles[page]) return;
     if(widgetState[page] && widgetState[page].custom) saveTiles(page);
@@ -3792,6 +4291,7 @@ function enterTileEdit(){
   var page=currentTab();
   var board=widgetBoard(page);
   if(!board) return false;
+  if(typeof setNavOpen==='function') setNavOpen(true);
   liveTiles[page]=loadTiles(page);
   syncWidgetVisibility(page);
   var nodes=board.querySelectorAll('[data-widget]:not(.widget-gone)');
@@ -3827,6 +4327,7 @@ function exitTileEdit(){
   setCustomClass(page, true);
   if(widgetState[page] && widgetState[page].custom) saveTiles(page);
   renderTiles(page);
+  if(typeof scheduleNavHide==='function') scheduleNavHide();
 }
 window.addEventListener('pagehide', persistLayouts);
 document.addEventListener('visibilitychange', function(){
@@ -4424,8 +4925,14 @@ document.getElementById('widgetClose').addEventListener('click', closeWidgetPop)
 document.getElementById('widgetSignalSearch').addEventListener('input', function(){
   renderWidgetPick(this.value);
 });
+seedTripTiles();
 applyTileNames();
 applyTileInfo();
+document.getElementById('tripReset').addEventListener('click', function(){
+  resetTrip(lastLive?lastDash:null);
+  if(lastLive) tick();
+  else applyTileSignals(null, false);
+});
 paintFills(null, false);
 setTestUi();
 tick();
