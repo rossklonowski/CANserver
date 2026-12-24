@@ -1,6 +1,7 @@
 //
 //  webUi.cpp
 //  Uses ESP32 built-in WebServer (avoids ESPAsyncWebServer/mbedtls link issues on core 2.0.x)
+//  Live metrics: HTTP /refresh on :80, WebSocket push on :81 (Links2004 WebSockets).
 //
 
 #include "webUi.h"
@@ -8,6 +9,7 @@
 #include <WiFi.h>
 #include <esp_wifi.h>
 #include <WebServer.h>
+#include <WebSocketsServer.h>
 #include <ArduinoJson.h>
 #include <Preferences.h>
 #include <ArduinoOTA.h>
@@ -15,6 +17,9 @@
 #include "carDataVariables.h"
 
 static WebServer server(80);
+static WebSocketsServer metricsWs(WEB_WS_PORT);
+static unsigned long lastMetricsPushMs = 0;
+static const unsigned long METRICS_WS_PUSH_MS = 100;
 static Preferences wifiPrefs;
 static String staSsid;
 static String staPass;
@@ -5097,7 +5102,7 @@ static void handleRoot() {
     server.send_P(200, "text/html", HOME_PAGE);
 }
 
-static void handleRefresh() {
+static String buildRefreshJson() {
     StaticJsonDocument<1536> doc;
     doc["UIspeed"] = UIspeed;
     doc["socAVE"] = socAVE;
@@ -5137,7 +5142,46 @@ static void handleRefresh() {
     doc["canAlive"] = canSeen && (millis() - lastCanMillis < 2000);
     String out;
     serializeJson(doc, out);
-    server.send(200, "application/json", out);
+    return out;
+}
+
+static void handleRefresh() {
+    server.send(200, "application/json", buildRefreshJson());
+}
+
+static void onMetricsWsEvent(uint8_t num, WStype_t type, uint8_t *payload, size_t length) {
+    (void)payload;
+    (void)length;
+    if (type == WStype_CONNECTED) {
+        String json = buildRefreshJson();
+        metricsWs.sendTXT(num, json);
+        lastMetricsPushMs = millis();
+        Serial.print("webUi: WS client ");
+        Serial.print(num);
+        Serial.print(" from ");
+        Serial.println(metricsWs.remoteIP(num));
+    } else if (type == WStype_DISCONNECTED) {
+        Serial.print("webUi: WS client ");
+        Serial.print(num);
+        Serial.println(" disconnected");
+    }
+}
+
+static void pushMetricsWs() {
+    if (metricsWs.connectedClients() <= 0) {
+        return;
+    }
+
+    unsigned long now = millis();
+    if ((now - lastMetricsPushMs) < METRICS_WS_PUSH_MS) {
+        return;
+    }
+
+    // Push every ~100 ms while a client is connected so canAlive can drop
+    // even when the other metric fields have not changed.
+    String json = buildRefreshJson();
+    metricsWs.broadcastTXT(json);
+    lastMetricsPushMs = now;
 }
 
 static void handleWifiStatus() {
@@ -5244,6 +5288,11 @@ bool webUiBegin() {
     server.enableDelay(false);
     server.begin();
     Serial.println("webUi: HTTP server on :80");
+
+    metricsWs.begin();
+    metricsWs.onEvent(onMetricsWsEvent);
+    Serial.print("webUi: WebSocket server on :");
+    Serial.println(WEB_WS_PORT);
     return apOk;
 }
 
@@ -5252,9 +5301,11 @@ void webUiLoop() {
     // arriving, or a refresh waiting behind tesLAX traffic, gets finished.
     for (int i = 0; i < 4; i++) {
         server.handleClient();
+        metricsWs.loop();
     }
     if (otaStarted) {
         ArduinoOTA.handle();
     }
     serviceHomeWifi();
+    pushMetricsWs();
 }
