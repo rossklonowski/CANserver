@@ -15,8 +15,8 @@
  *      Modified by Ross Klonowski
 */
 
-#include "generalCANSignalAnalysis.h" //https://github.com/iChris93/ArduinoLibraryForCANSignalAnalysis
 #include <stdio.h>
+#include <string.h>
 #include <WiFi.h>
 #include <esp_now.h> // for ESP32 to ESP32 wifi communication
 #include "sendHelper.h"
@@ -27,13 +27,12 @@
 #include "PriUint64.h"
 #include "webUi.h"
 #include "pandaStream.h"
+#include "tlpSignals.generated.h"
 
 #define LED1 1    //shared with serial tx - try not to use
 #define LED2 2    //onboard blue LED
 
 #define BITRATE 500000  //CAN bitrate, Tesla=500000
-#define littleEndian true
-#define bigEndian false
 
 bool activeZeroToSixtyTime = false;
 int totalZeroToSixtyTime = 0;
@@ -63,8 +62,6 @@ unsigned long millisAtLastPing = 0;
 /////////////////////////    TIMERS    //////////////////////////
 
 bool connectedToSlave = true;
-
-generalCANSignalAnalysis analyzeMessage; // initialize library
 
 unsigned long currentMillisSlave = millis();
 
@@ -103,6 +100,173 @@ void OnDataSent(const uint8_t *mac_addr, esp_now_send_status_t status) {
         // TODO track successes per second
     } else {
         // TODO track failures per second
+    }
+}
+
+static uint32_t tlpExtractBitsLE(uint64_t data, uint8_t startBit, uint8_t bitLength) {
+    if (bitLength == 0 || bitLength > 32 || startBit >= 64) {
+        return 0;
+    }
+    uint64_t mask = (bitLength == 32) ? 0xFFFFFFFFull : ((1ull << bitLength) - 1ull);
+    return (uint32_t)((data >> startBit) & mask);
+}
+
+static int32_t tlpSignExtend(uint32_t raw, uint8_t bitLength) {
+    if (bitLength == 0 || bitLength >= 32) {
+        return (int32_t)raw;
+    }
+    uint32_t signBit = 1u << (bitLength - 1);
+    if (raw & signBit) {
+        raw |= (~0u << bitLength);
+    }
+    return (int32_t)raw;
+}
+
+static void writeTlpDest(uint8_t dest, float value) {
+    switch (dest) {
+        case TLP_DEST_BATT_VOLTS:
+            battVolts = value;
+            break;
+        case TLP_DEST_BATT_AMPS:
+            battAmps = value;
+            break;
+        case TLP_DEST_REAR_TORQUE:
+            rearTorque = (int)value;
+            break;
+        case TLP_DEST_CHARGE_LINE_VOLTAGE:
+            chargeLineVoltage = value;
+            break;
+        case TLP_DEST_CHARGE_LINE_CURRENT:
+            chargeLineCurrent = value;
+            break;
+        case TLP_DEST_CHARGE_LINE_POWER:
+            chargeLinePower = value;
+            break;
+        case TLP_DEST_SOC_UI:
+            socAVE = value;
+            break;
+        case TLP_DEST_BATT_TEMP_PCT:
+            battTempPct = value;
+            break;
+        case TLP_DEST_MIN_BATT_TEMP:
+            minBattTemp = value;
+            break;
+        case TLP_DEST_MAX_BATT_TEMP:
+            maxBattTemp = value;
+            break;
+        case TLP_DEST_BATTERY_COOL_TARGET:
+            batteryCoolTarget = value;
+            break;
+        case TLP_DEST_BATTERY_HEAT_TARGET:
+            batteryHeatTarget = value;
+            break;
+        case TLP_DEST_MAX_REGEN:
+            maxRegen = value;
+            break;
+        case TLP_DEST_MAX_DISCHARGE:
+            maxDischarge = value;
+            break;
+        case TLP_DEST_TEMP_COOLANT_BAT_INLET:
+            tempCoolandBatInlet = value;
+            break;
+        case TLP_DEST_TEMP_COOLANT_PT_INLET:
+            tempCoolandBatPTlet = value;
+            break;
+        case TLP_DEST_NOMINAL_FULL_PACK_ENERGY:
+            nominalFullPackEnergy = value;
+            break;
+        case TLP_DEST_NOMINAL_ENERGY_REMAINING:
+            nominalEnergyRemaining = value;
+            break;
+        case TLP_DEST_ENERGY_BUFFER:
+            energyBuffer = value;
+            break;
+        case TLP_DEST_EXPECTED_ENERGY_REMAINING:
+            expectedEnergyRemaining = (int)value;
+            break;
+        case TLP_DEST_UI_SPEED:
+            UIspeed = value;
+            break;
+        case TLP_DEST_FRONT_POWER:
+            frontPower = value;
+            break;
+        case TLP_DEST_FRONT_POWER_LIMIT:
+            frontPowerLimit = value;
+            break;
+        case TLP_DEST_REAR_POWER:
+            rearPower = value;
+            break;
+        case TLP_DEST_REAR_POWER_LIMIT:
+            rearPowerLimit = value;
+            break;
+        case TLP_DEST_CABIN_TEMP:
+            cabin_temp = (int)value;
+            break;
+        case TLP_DEST_CABIN_HUMIDITY:
+            cabin_humidity = (int)value;
+            break;
+        case TLP_DEST_FRONT_INVERTER_TEMP:
+            frontInverterTemp = value;
+            break;
+        case TLP_DEST_REAR_INVERTER_TEMP:
+            rearInverterTemp = value;
+            break;
+        case TLP_DEST_ODOMETER:
+            odometer = value;
+            break;
+        case TLP_DEST_COOLANT_FLOW_BAT:
+            coolantFlowBatActual = value;
+            break;
+        case TLP_DEST_COOLANT_FLOW_PT:
+            coolantFlowPTActual = value;
+            break;
+        case TLP_DEST_DISPLAY_ON:
+            displayOn = (int)value;
+            break;
+        default:
+            break;
+    }
+}
+
+static void decodeTlpFrame(const CAN_FRAME &message) {
+    bool packUpdated = false;
+
+    for (uint16_t i = 0; i < TLP_SIGNAL_COUNT; i++) {
+        TlpSignalDef def;
+        memcpy_P(&def, &TLP_SIGNALS[i], sizeof(def));
+
+        if (def.can_id != message.id) {
+            continue;
+        }
+        if (message.length < def.min_dlc) {
+            continue;
+        }
+        if ((def.flags & TLP_FLAG_LITTLE_ENDIAN) == 0) {
+            continue;
+        }
+        if (def.flags & TLP_FLAG_HAS_MUX) {
+            uint32_t mux = tlpExtractBitsLE(message.data.uint64, def.mux_start_bit, def.mux_bit_length);
+            if (mux < def.mux_min || mux > def.mux_max) {
+                continue;
+            }
+        }
+
+        uint32_t raw = tlpExtractBitsLE(message.data.uint64, def.start_bit, def.bit_length);
+        float physical;
+        if (def.flags & TLP_FLAG_SIGNED) {
+            physical = (float)tlpSignExtend(raw, def.bit_length) * def.factor + def.offset;
+        } else {
+            physical = (float)raw * def.factor + def.offset;
+        }
+
+        writeTlpDest(def.dest, physical);
+        if (def.dest == TLP_DEST_BATT_VOLTS || def.dest == TLP_DEST_BATT_AMPS) {
+            packUpdated = true;
+        }
+    }
+
+    if (packUpdated) {
+        battPower = battVolts * battAmps;
     }
 }
 
@@ -253,163 +417,7 @@ void loop() {
             Serial.print("\n");
         }
 
-        
-        switch (message.id) {
-            case 0x00C: // UI_status
-                if (message.length == 8) {
-                    displayOn = analyzeMessage.getSignal(message.data.uint64, 5, 1, 1, 0, false, littleEndian);  //SG_ UI_displayOn : 5|1@1+ (1,0) [0|1] ""
-                }
-                break;
-                
-            case 0x132: // HVBattAmpVolt
-                if (message.length == 8) {
-                    int tempvolts;
-                    tempvolts = analyzeMessage.getSignal(message.data.uint64, 0, 16, 0.01, 0, false, littleEndian);
-                    if ((tempvolts > 290) && (tempvolts < 420)) { //avoid some bad messages
-                        battVolts = tempvolts;
-                        battAmps = analyzeMessage.getSignal(message.data.uint64, 16, 16, -0.1, 0, true, littleEndian); //signed 15, mask off sign
-                        battPower = battVolts * battAmps; 
-                    }
-                }
-                break;
-                
-            case 0x1D8: // DIS_torque / RearTorque
-                if (message.length == 8) {
-                    int tempTorque;
-                    // DIS_torqueActual : 24|13@1- (2,0) "Nm"
-                    tempTorque = analyzeMessage.getSignal(message.data.uint64, 24, 13, 2.0, 0, true, littleEndian);
-                    if ((tempTorque < 7500) && (tempTorque > -7500)) {  // reduce errors / SNA
-                        rearTorque = tempTorque;
-                    }
-                }
-                break;
-
-            case 0x264:
-                // if (message.length == 8) {
-                    chargeLineVoltage = analyzeMessage.getSignal(message.data.uint64, 0, 14, .0333, 0, false, littleEndian);
-                    chargeLineCurrent = analyzeMessage.getSignal(message.data.uint64, 14, 9, 0.1, 0, false, littleEndian);
-                    chargeLinePower = analyzeMessage.getSignal(message.data.uint64, 24, 8, 0.1, 0, false, littleEndian);
-                // }
-                break;
-
-            case 0x292: // BMS_SOC 
-                if (message.length == 8) {
-                    socAVE = analyzeMessage.getSignal(message.data.uint64, 30, 10, 0.1, 0, false, littleEndian);
-                    battTempPct = analyzeMessage.getSignal(message.data.uint64, 50, 8, 0.4, 0, false, littleEndian);
-                }
-                break;
-
-            case 0x312: // BMSthermal
-                if (message.length == 8) {
-                    maxBattTemp = analyzeMessage.getSignal(message.data.uint64, 53, 9, 0.25, -25, false, littleEndian);
-                    minBattTemp = analyzeMessage.getSignal(message.data.uint64, 44, 9, 0.25, -25, false, littleEndian);
-                    batteryCoolTarget = analyzeMessage.getSignal(message.data.uint64, 17, 9, 0.25, -25, false, littleEndian);
-                    batteryHeatTarget = analyzeMessage.getSignal(message.data.uint64, 35, 9, 0.25, -25, false, littleEndian);
-
-                }
-                break;
-
-            case 0x252: // 
-                if (message.length == 8) {
-                    maxRegen =  analyzeMessage.getSignal(message.data.uint64, 0, 16, 0.01, 0, false, littleEndian);
-                    maxDischarge = analyzeMessage.getSignal(message.data.uint64, 16, 16, 0.01, 0, false, littleEndian);
-                }
-                break;
-
-            case 0x321: //VCFRONT_sensors
-                // if (message.length == 8) {
-                    tempCoolandBatInlet = analyzeMessage.getSignal(message.data.uint64, 0, 10, 0.125, -40, false, littleEndian);
-                    tempCoolandBatPTlet = analyzeMessage.getSignal(message.data.uint64, 10,11, 0.125, -40, false, littleEndian);
-                // }
-                break;
-
-            case 0x352: // BMS_energyStatus (multiplexed)
-                if (message.length == 8) {
-                    int multiplexor = analyzeMessage.getSignal(message.data.uint64, 0, 2, 1, 0, false, littleEndian);
-                    if (multiplexor == 0) {
-                        nominalFullPackEnergy = analyzeMessage.getSignal(message.data.uint64, 16, 16, 0.02, 0, false, littleEndian);
-                        nominalEnergyRemaining = analyzeMessage.getSignal(message.data.uint64, 32, 16, 0.02, 0, false, littleEndian);
-                    } else if (multiplexor == 1) {
-                        energyBuffer = analyzeMessage.getSignal(message.data.uint64, 16, 16, 0.01, 0, false, littleEndian);
-                        // BMS_expectedEnergyRemaining m1 : 32|16@1+ (0.02,0)
-                        expectedEnergyRemaining = analyzeMessage.getSignal(message.data.uint64, 32, 16, 0.02, 0, false, littleEndian);
-                    }
-                }
-                break;
-                    
-            case 0x257: // Vehicle Speed
-                if (message.length == 8) {
-                    UIspeed = analyzeMessage.getSignal(message.data.uint64, 12, 12, 0.08, -40, false, littleEndian); // this is in kph
-                }
-                break;
-
-            case 0x2E5: //
-                if (message.length == 8) {
-                    frontPower = analyzeMessage.getSignal(message.data.uint64, 0, 11, 0.5, 0, true, littleEndian);
-                    frontPowerLimit = analyzeMessage.getSignal(message.data.uint64, 48, 9, 1, 0, false, littleEndian);
-                }
-                break;
-
-            case 0x266: // 
-                if (message.length == 8) {
-                    rearPower = analyzeMessage.getSignal(message.data.uint64, 0, 11, 0.5, 0, true, littleEndian);
-                    rearPowerLimit = analyzeMessage.getSignal(message.data.uint64, 48, 9, 1, 0, false, littleEndian);
-                }
-                break;
-
-            case 0x243: // VCRIGHT_hvacStatus
-                if (message.length == 8) {
-                    int multiplexor = analyzeMessage.getSignal(message.data.uint64, 0, 2, 1, 0, false, littleEndian);
-                    if (multiplexor == 0) {
-                        // VCRIGHT_hvacCabinTempEst m0 : 30|11@1+ (0.1,-40) "C"
-                        cabin_temp = analyzeMessage.getSignal(message.data.uint64, 30, 11, 0.1, -40, false, littleEndian);
-                    }
-                }
-                break;
-
-            case 0x383: // VCRIGHT_thsStatus
-                if (message.length == 8) {
-                    // VCRIGHT_thsHumidity : 17|8@1+ (1,0) "%"
-                    cabin_humidity = analyzeMessage.getSignal(message.data.uint64, 17, 8, 1, 0, false, littleEndian);
-                }
-                break;
-
-            case 0x376: // DI_frontTemperature / FrontInverterTemps
-                if (message.length == 8) {
-                    // DI_frontInverterT / TempInverter376 : 8|8@1+ (1,-40) "C"
-                    frontInverterTemp = analyzeMessage.getSignal(message.data.uint64, 8, 8, 1, -40, false, littleEndian);
-                }
-                break;
-
-            case 0x315: // DI_temperature / RearInverterTemps
-                if (message.length == 8) {
-                    // Multiplexed on newer DBC: index 0 carries inverter temp at bit 8.
-                    // Non-muxed Model3CAN.dbc also places RearTempInverter315 at bit 8.
-                    int multiplexor = analyzeMessage.getSignal(message.data.uint64, 0, 1, 1, 0, false, littleEndian);
-                    if (multiplexor == 0) {
-                        rearInverterTemp = analyzeMessage.getSignal(message.data.uint64, 8, 8, 1, -40, false, littleEndian);
-                    }
-                }
-                break;
-
-            case 0x3B6: // odometer
-                // DI_odometer : 0|32@1+ (0.001,0). The car sends this as 8 bytes.
-                if (message.length >= 4) {
-                    uint64_t odometer_64 = message.data.uint64 & 0xFFFFFFFF;
-                    odometer = float(odometer_64 * 0.001);
-                }
-                break;
-
-            case 0x241: // VCFRONT_coolant
-                if (message.length == 7) {
-                    coolantFlowBatActual = analyzeMessage.getSignal(message.data.uint64, 0, 9, 0.1, 0, false, littleEndian);
-                    coolantFlowPTActual = analyzeMessage.getSignal(message.data.uint64, 22, 9, 0.1, 0, false, littleEndian);
-                }
-                break;
-    
-            default:
-                break;
-        }
+        decodeTlpFrame(message);
         
         if (connectedToSlave) {
             switch (message.id) {
