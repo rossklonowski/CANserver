@@ -174,7 +174,7 @@ void ESP32CAN::_init()
 
     if (!initializedResources) {
                                  //Queue size, item size
-        CAN_cfg.rx_queue = xQueueCreate(RX_BUFFER_SIZE,sizeof(CAN_frame_t));
+        CAN_cfg.rx_queue = xQueueCreate(320,sizeof(CAN_frame_t)); // holds a full low-level queue plus backlog
         CAN_cfg.tx_queue = xQueueCreate(TX_BUFFER_SIZE,sizeof(CAN_frame_t));
         callbackQueue = xQueueCreate(16, sizeof(CAN_FRAME));
         CAN_initRXQueue();
@@ -192,6 +192,7 @@ uint32_t ESP32CAN::init(uint32_t ul_baudrate)
     CAN_cfg.speed = (CAN_speed_t)(ul_baudrate / 1000);
     needReset = 0;
     CAN_init();
+    return ul_baudrate;
 }
 
 uint32_t ESP32CAN::beginAutoSpeed()
@@ -237,6 +238,7 @@ uint32_t ESP32CAN::set_baudrate(uint32_t ul_baudrate)
     CAN_cfg.speed = (CAN_speed_t)(ul_baudrate / 1000);
     needReset = 0;
     CAN_init();
+    return ul_baudrate;
 }
 
 void ESP32CAN::setListenOnlyMode(bool state)
@@ -313,7 +315,8 @@ bool ESP32CAN::processFrame(CAN_frame_t &frame)
             }
             
             //otherwise, send frame to input queue
-            xQueueSend(CAN_cfg.rx_queue, &frame, 0);
+            extern volatile uint32_t biMissedFrames;
+            if (xQueueSend(CAN_cfg.rx_queue, &frame, 0) != pdTRUE) biMissedFrames++;
             if (debuggingMode) Serial.write('_');
             return true;
         }

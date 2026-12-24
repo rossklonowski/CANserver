@@ -470,7 +470,7 @@ bool MCP2517FD::_init(uint32_t CAN_Bus_Speed, uint8_t Freq, uint8_t SJW, bool au
   }
   nominalCfg.bF.BRP = (1000000ul / CAN_Bus_Speed) - 1;
   uint32_t calcRate = (Freq * 1000000ul) / (nominalCfg.bF.BRP + 1) / (tseg1 + tseg2 + 1);
-  int errRate = abs(CAN_Bus_Speed - calcRate);
+  int errRate = (calcRate > CAN_Bus_Speed) ? (int)(calcRate - CAN_Bus_Speed) : (int)(CAN_Bus_Speed - calcRate);
   if (errRate >= (CAN_Bus_Speed / 50)) //if more than 2% error in speed setting
   {
     if (debuggingMode) {

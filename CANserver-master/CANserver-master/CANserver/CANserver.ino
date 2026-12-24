@@ -17,7 +17,7 @@
 
 #include "generalCANSignalAnalysis.h" //https://github.com/iChris93/ArduinoLibraryForCANSignalAnalysis
 #include <stdio.h>
-#include <AsyncJson.h> // for wifi??
+#include <WiFi.h>
 #include <esp_now.h> // for ESP32 to ESP32 wifi communication
 #include "sendHelper.h"
 #include "carDataVariables.h"
@@ -25,6 +25,8 @@
 #include "constants.h"
 #include "payload.h"
 #include "PriUint64.h"
+#include "webUi.h"
+#include "pandaStream.h"
 
 #define LED1 1    //shared with serial tx - try not to use
 #define LED2 2    //onboard blue LED
@@ -119,36 +121,46 @@ void setup(){
     // Serial.print("\n");
 
 
-    CAN0.begin(BITRATE);
+    Serial.println("setup: CAN...");
+    // Do not call CAN0.begin(): esp32_can's ESP32CAN::init() is missing a return and
+    // falls through into beginAutoSpeed(), which re-enters _init() with a trashed
+    // this pointer (LoadProhibited @ EXCVADDR 0x4). Same sequence begin() uses:
+    CAN0._init();
+    CAN_cfg.speed = (CAN_speed_t)(BITRATE / 1000);
+    {
+        extern volatile uint32_t needReset;
+        needReset = 0;
+    }
+    CAN_init();
     CAN0.watchFor(); // then let everything else through anyway
 
-    // init wifi station (STA means device that is capable of 802.11 protocol)
-    WiFi.mode(WIFI_STA);
 
-    // init ESP-NOW
+    // SoftAP first (do not WiFi.mode(OFF) afterward — that caused boot loops)
+    Serial.println("setup: web UI / SoftAP...");
+    webUiBegin();
+    pandaStreamBegin();
+
+    Serial.println("setup: ESP-NOW...");
     if (esp_now_init() != ESP_OK) {
         Serial.println("Error initializing ESP-NOW");
-        return;
+    } else {
+        esp_now_register_recv_cb(OnDataRecv);
+        esp_now_register_send_cb(OnDataSent);
+
+        esp_now_peer_info_t peerInfo;
+        memset(&peerInfo, 0, sizeof(peerInfo));
+        peerInfo.channel = WiFi.channel() ? WiFi.channel() : 1;
+        peerInfo.encrypt = false;
+
+        memcpy(peerInfo.peer_addr, receiverMacAddress, 6);
+        if (esp_now_add_peer(&peerInfo) != ESP_OK) {
+            Serial.println("Failed to add ESP-NOW peer");
+        }
     }
 
-    // create call back (OnDataRecv will run every time a message is received via esp now)
-    esp_now_register_recv_cb(OnDataRecv);
-
-    // connect function that runs when data is sent
-    esp_now_register_send_cb(OnDataSent);
-
-    // register peer
-    esp_now_peer_info_t peerInfo;
-    peerInfo.channel = 0;  
-    peerInfo.encrypt = false;
-
-    memcpy(peerInfo.peer_addr, receiverMacAddress, 6);
-    // add peer        
-    if (esp_now_add_peer(&peerInfo) != ESP_OK){
-        Serial.println("Failed to add peer");
-        return;
-    }
     Serial.println("Completed Setup");
+    Serial.println("SoftAP: CANserver / canserver -> http://192.168.44.1");
+    Serial.println("Home WiFi: set SSID in Settings. OTA hostname canserver, password canserver");
 
 }
 
@@ -187,10 +199,43 @@ void loop() {
         sendToDisplay(receiverMacAddress, 0x3E6, 1); // ask slave if they are up
     }
 
+    webUiLoop();
+    pandaStreamLoop();
+
+    // Keep ESP-NOW on the same channel as SoftAP/STA. Home WiFi can move the radio.
+    {
+        static uint8_t lastEspNowChannel = 0;
+        uint8_t ch = WiFi.channel();
+        if (ch >= 1 && ch <= 14 && ch != lastEspNowChannel) {
+            esp_now_del_peer(receiverMacAddress);
+            esp_now_peer_info_t peerInfo;
+            memset(&peerInfo, 0, sizeof(peerInfo));
+            peerInfo.channel = ch;
+            peerInfo.encrypt = false;
+            memcpy(peerInfo.peer_addr, receiverMacAddress, 6);
+            if (esp_now_add_peer(&peerInfo) == ESP_OK) {
+                lastEspNowChannel = ch;
+                Serial.print("ESP-NOW channel ");
+                Serial.println(ch);
+            }
+        }
+    }
+
     // can message processing follows
     CAN_FRAME message;
 
-    if (CAN0.read(message)) {
+    // Take everything that is waiting: one loop pass can cost a millisecond or more.
+    for (int handled = 0; handled < 320 && CAN0.read(message); handled++) {
+        lastCanMillis = millis();
+        canSeen = true;
+        pandaStreamFrame(message, 0);
+        // A live bus plus tesLAX can keep this drain busy. Give the page and
+        // the Panda heartbeat a turn before the queue is empty.
+        if ((handled & 31) == 31) {
+            webUiLoop();
+            pandaStreamLoop();
+        }
+
         if (debug) {
             Serial.print("message ID(hex): ");
             Serial.print(message.id, HEX);
@@ -348,46 +393,10 @@ void loop() {
                 break;
 
             case 0x3B6: // odometer
-                if (message.length == 4) {
-                    Serial.println("message length was " + String(message.length));
-                    Serial.println("ODOMETER: ");
-                    
-                    Serial.print("message ID(hex): ");
-                    Serial.println(message.id, HEX);
-                    
-                    Serial.print("message length(dec): ");
-                    Serial.print(message.length, DEC);
-                
-                    for (int i = 0; i < message.length; i++) {
-                        Serial.print("byte ");
-                        Serial.print(i);
-                        Serial.print(": ");
-                        Serial.print(message.data.byte[i], HEX);
-                        Serial.print(" ");
-                    }
-
-                    Serial.print("message.data.uint64: ");
-                    Serial.println(PriUint64<HEX>(message.data.uint64));
+                // DI_odometer : 0|32@1+ (0.001,0). The car sends this as 8 bytes.
+                if (message.length >= 4) {
                     uint64_t odometer_64 = message.data.uint64 & 0xFFFFFFFF;
-                    Serial.print("After bit mask: ");
-                    Serial.println(PriUint64<HEX>(odometer_64));
-                    
                     odometer = float(odometer_64 * 0.001);
-                    Serial.println(odometer * 0.621371);
-                    Serial.print("-----------------------------\n");
-
-                    // if (message.length == 4) {
-                    //     // do our own decoding since
-                    //     // there are other values on this same
-                    //     // signal and the normal method is
-                    //     // not working
-                    //     float kilometers = float(message.data.uint64 * 0.001);
-                    //     if (kilometers <= 50000) {
-                    //         odometer = kilometers;
-                    //     }
-                    // }
-                } else {
-                    Serial.println("message length was actually" + String(message.length));
                 }
                 break;
 

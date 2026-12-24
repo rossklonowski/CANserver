@@ -4,58 +4,65 @@
 //  Created by Ross Klonowski on January 16 2021.
 //
 
-static double nominalEnergyRemaining = 0.0;
-static int expectedEnergyRemaining = 0.0;
-static double nominalFullPackEnergy = 0.0;
-static double energyBuffer = 0.0;
+#ifndef carDataVariables_h
+#define carDataVariables_h
 
-static double batteryCoolTarget = 0.0;
-static double batteryHeatTarget= 0.0;
+extern double nominalEnergyRemaining;
+extern int expectedEnergyRemaining;
+extern double nominalFullPackEnergy;
+extern double energyBuffer;
 
-static double frontInverterTemp = 0.0;
-static double rearInverterTemp = 0.0;
+extern double batteryCoolTarget;
+extern double batteryHeatTarget;
 
-static double minBattTemp = 0.0;
-static double maxBattTemp = 0.0;
-static double avgBattTemp = 0.0;
+extern double frontInverterTemp;
+extern double rearInverterTemp;
 
-static int cabin_humidity = 0.0;
-static int cabin_temp = 0.0;
+extern double minBattTemp;
+extern double maxBattTemp;
+extern double avgBattTemp;
 
-static double maxRegen = 0.0;
-static double maxDischarge = 0.0;
+extern int cabin_humidity;
+extern int cabin_temp;
 
-static double frontPower = 0.0;
-static double rearPower = 0.0;
-static double frontPowerLimit = 0;
-static double rearPowerLimit = 0;
+extern double maxRegen;
+extern double maxDischarge;
 
-static double battVolts = 0.0;
-static double battAmps = 0.0;
-static double battPower = 0.0;
+extern double frontPower;
+extern double rearPower;
+extern double frontPowerLimit;
+extern double rearPowerLimit;
 
-static int frontTorque = 0;
-static int rearTorque = 0;
+extern double battVolts;
+extern double battAmps;
+extern double battPower;
 
-static double socAVE = 0.0;
-static double battTempPct = 0.0;
+extern int frontTorque;
+extern int rearTorque;
 
-static double coolantFlowBatActual = 0.0;
-static double coolantFlowPTActual = 0.0;
+extern double socAVE;
+extern double battTempPct;
 
-static double tempCoolandBatInlet = 0;
-static double tempCoolandBatPTlet = 0;
+extern double coolantFlowBatActual;
+extern double coolantFlowPTActual;
 
-static double chargeLineVoltage = 0;
-static double chargeLineCurrent = 0;
-static double chargeLinePower = 0;
+extern double tempCoolandBatInlet;
+extern double tempCoolandBatPTlet;
 
-static int displayOn = 0;
+extern double chargeLineVoltage;
+extern double chargeLineCurrent;
+extern double chargeLinePower;
 
-static float odometer = 0.0;
+extern int displayOn;
+
+extern float odometer;
 
 // custom signals
-static double UIspeed = 0.0;
-static double temp_UIspeed = 0.0;
-static double testZeroToSixty = 0.0;
-static int masterUpTime = 0;
+extern double UIspeed;
+extern double temp_UIspeed;
+extern double testZeroToSixty;
+extern int masterUpTime;
+extern unsigned long lastCanMillis;
+extern bool canSeen;
+
+#endif

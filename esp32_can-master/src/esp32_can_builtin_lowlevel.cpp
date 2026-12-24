@@ -42,6 +42,7 @@
 
 volatile uint32_t biIntsCounter = 0;
 volatile uint32_t biReadFrames = 0;
+volatile uint32_t biMissedFrames = 0; // lost to full queues or hardware overrun
 volatile uint32_t needReset = 0;
 QueueHandle_t lowLevelRXQueue;
 
@@ -80,6 +81,12 @@ extern "C" void IRAM_ATTR CAN_isr(void *arg_p)
     	    if (CAN_read_frame()) xHigherPriorityTaskWoken = true;
     }
 
+    if ((interrupt & __CAN_IRQ_DATA_OVERRUN) != 0)
+    {
+        biMissedFrames++;
+        MODULE_CAN->CMR.B.CDO = 1;
+    }
+
     // Handle error interrupts.
     if ((interrupt & (__CAN_IRQ_ERR						//0x4
                       | __CAN_IRQ_DATA_OVERRUN			//0x8
@@ -104,7 +111,7 @@ BaseType_t IRAM_ATTR CAN_read_frame()
 
 	//frame read buffer
 	CAN_frame_t __frame;
-    BaseType_t xHigherPriorityTaskWoken;
+    BaseType_t xHigherPriorityTaskWoken = false;
     
     biReadFrames++;
 
@@ -141,7 +148,7 @@ BaseType_t IRAM_ATTR CAN_read_frame()
         	__frame.data.u8[__byte_i] = MODULE_CAN->MBX_CTRL.FCTRL.TX_RX.EXT.data[__byte_i];
     }
 
-    xQueueSendFromISR(lowLevelRXQueue, &__frame, &xHigherPriorityTaskWoken);
+    if (xQueueSendFromISR(lowLevelRXQueue, &__frame, &xHigherPriorityTaskWoken) != pdTRUE) biMissedFrames++;
 
     //Let the hardware know the frame has been read.
     MODULE_CAN->CMR.B.RRB = 1;
@@ -297,7 +304,8 @@ int CAN_init()
 //interrupt handler but not yet processed by the rest of the code
 void CAN_initRXQueue()
 {
-    lowLevelRXQueue = xQueueCreate(12, sizeof(CAN_frame_t));
+    // Room for frames that arrive while a flash write stalls the CPU.
+    lowLevelRXQueue = xQueueCreate(256, sizeof(CAN_frame_t));
 }
 
 int CAN_stop()

@@ -280,8 +280,10 @@ void setup() {
 
     oled_1.setupOLED();
 
-    // put esp32 in WIFI station mode
+    // Join the CANserver SoftAP so ESP-NOW stays on the master's current channel
+    // (home WiFi can move that channel away from the old fixed channel 1).
     WiFi.mode(WIFI_STA);
+    WiFi.begin("CANserver", "canserver");
     // Serial.print("Mac Address in Station: ");
     // Serial.println(WiFi.macAddress());
     
@@ -323,6 +325,14 @@ void loop() {
     pageBackButton.loop();
     reset_button.loop();
     page_button.loop();
+
+    {
+        static unsigned long lastApRetry = 0;
+        if (WiFi.status() != WL_CONNECTED && millis() - lastApRetry > 5000) {
+            lastApRetry = millis();
+            WiFi.begin("CANserver", "canserver");
+        }
+    }
 
     if (was_button_pressed("pageup")) {
         page = page + 1;
